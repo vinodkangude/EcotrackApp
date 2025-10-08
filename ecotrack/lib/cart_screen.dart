@@ -1,16 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-
-// A placeholder for the checkout screen
-
-class CartScreen extends StatefulWidget {
-  const CartScreen({super.key});
-
-  @override
-  _CartScreenState createState() => _CartScreenState();
-}
-
-
+import 'global_cart.dart'; // <-- Import global cart
 
 class CartItem {
   final String name;
@@ -32,32 +22,16 @@ class CartItem {
   });
 }
 
+class CartScreen extends StatefulWidget {
+  const CartScreen({super.key});
+
+  @override
+  _CartScreenState createState() => _CartScreenState();
+}
+
 class _CartScreenState extends State<CartScreen> {
   final GlobalKey _summaryKey = GlobalKey();
-  double _summaryHeight = 380; // Default height
-
-  final List<CartItem> _cartItems = [
-    CartItem(
-      name: 'Organic Compost 5kg',
-      description: 'Premium quality compost',
-      imagePath:
-          'https://nurserylive.com/cdn/shop/products/nurserylive-g-soil-and-fertilizers-polestar-organic-food-waste-compost-1-kg-set-of-2.jpg?v=1634226541',
-      price: 500,
-      originalPrice: 600,
-      tags: ['Compost', 'In Stock'],
-      quantity: 2,
-    ),
-    CartItem(
-      name: 'Bamboo Water Bottle',
-      description: 'Eco-friendly & sustainable',
-      imagePath:
-          'https://m.media-amazon.com/images/I/71qOxOkbmkL.jpg', // Replace with actual bottle image
-      price: 850,
-      originalPrice: 850,
-      tags: ['Eco Product', 'In Stock'],
-      quantity: 1,
-    ),
-  ];
+  double _summaryHeight = 380;
 
   @override
   void initState() {
@@ -77,34 +51,34 @@ class _CartScreenState extends State<CartScreen> {
 
   void _incrementQuantity(int index) {
     setState(() {
-      _cartItems[index].quantity++;
+      globalCart[index].quantity++;
     });
   }
 
   void _decrementQuantity(int index) {
     setState(() {
-      if (_cartItems[index].quantity > 1) {
-        _cartItems[index].quantity--;
+      if (globalCart[index].quantity > 1) {
+        globalCart[index].quantity--;
       }
     });
   }
 
   void _removeItem(int index) {
     setState(() {
-      _cartItems.removeAt(index);
+      globalCart.removeAt(index);
     });
   }
 
   void _clearCart() {
     setState(() {
-      _cartItems.clear();
+      globalCart.clear();
     });
   }
 
   double get _subtotal =>
-      _cartItems.fold(0, (sum, item) => sum + (item.price * item.quantity));
-  double get _deliveryFee => 50.0;
-  double get _taxes => 90.0;
+      globalCart.fold(0, (sum, item) => sum + (item.price * item.quantity));
+  double get _deliveryFee => _subtotal > 500 ? 0.0 : 50.0;
+  double get _taxes => _subtotal * 0.05;
   double get _grandTotal => _subtotal + _deliveryFee + _taxes;
 
   @override
@@ -116,61 +90,109 @@ class _CartScreenState extends State<CartScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black87),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'My Cart',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
+        title: Text(
+          'My Cart (${globalCart.length})',
+          style: const TextStyle(
+              color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white.withOpacity(0.5),
         elevation: 0,
-        actions: const [SizedBox(width: 10)],
+        actions: [
+          if (globalCart.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.red),
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Clear Cart'),
+                    content: const Text(
+                        'Are you sure you want to remove all items?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          _clearCart();
+                          Navigator.pop(context);
+                        },
+                        child:
+                            const Text('Clear', style: TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          const SizedBox(width: 10),
+        ],
       ),
       body: Stack(
         children: [
           const AnimatedBubbleBackground(),
-          _cartItems.isEmpty
-              ? const Center(
-                child: Text(
-                  "Your cart is empty!",
-                  style: TextStyle(fontSize: 18, color: Colors.grey),
-                ),
-              )
+          globalCart.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.shopping_cart_outlined,
+                          size: 100, color: Colors.grey.shade400),
+                      const SizedBox(height: 16),
+                      const Text(
+                        "Your cart is empty!",
+                        style: TextStyle(
+                            fontSize: 20,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        "Add some products to get started",
+                        style: TextStyle(fontSize: 14, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 24),
+                      ElevatedButton.icon(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.shopping_bag_outlined),
+                        label: const Text('Continue Shopping'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green.shade600,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 24, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
               : Stack(
-                children: [
-                  ListView.builder(
-                    padding: EdgeInsets.all(
-                      16.0,
-                    ).copyWith(bottom: _summaryHeight + 20),
-                    itemCount: _cartItems.length,
-                    itemBuilder: (context, index) {
-                      final item = _cartItems[index];
-                      return _buildCartItemCard(item, index);
-                    },
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: _buildPriceSummaryAndActions(),
-                  ),
-                  // Positioned(
-                  //   bottom: _summaryHeight - 20,
-                  //   right: 24,
-                  //   child: FloatingActionButton(
-                  //     onPressed: _clearCart,
-                  //     backgroundColor: Colors.redAccent,
-                  //     child: const Icon(
-                  //       Icons.delete_outline,
-                  //       color: Colors.white,
-                  //     ),
-                  //   ),
-                  // ),
-                ],
-              ),
+                  children: [
+                    ListView.builder(
+                      padding: const EdgeInsets.all(16.0)
+                          .copyWith(bottom: _summaryHeight + 20),
+                      itemCount: globalCart.length,
+                      itemBuilder: (context, index) {
+                        final item = globalCart[index];
+                        return _buildCartItemCard(item, index);
+                      },
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: _buildPriceSummaryAndActions(),
+                    ),
+                  ],
+                ),
         ],
       ),
     );
   }
-
   Widget _buildGlossyCard({required Widget child}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -270,37 +292,31 @@ class _CartScreenState extends State<CartScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children:
-                        item.tags
-                            .map(
-                              (tag) => Container(
-                                margin: const EdgeInsets.only(right: 6),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color:
-                                      tag == 'In Stock'
-                                          ? Colors.green.shade100
-                                          : Colors.blue.shade100,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  tag,
-                                  style: TextStyle(
-                                    color:
-                                        tag == 'In Stock'
-                                            ? Colors.green.shade800
-                                            : Colors.blue.shade800,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: item.tags
+                        .map(
+                          (tag) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              tag,
+                              style: TextStyle(
+                                color: Colors.green.shade800,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
                               ),
-                            )
-                            .toList(),
+                            ),
+                          ),
+                        )
+                        .toList(),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -343,7 +359,7 @@ class _CartScreenState extends State<CartScreen> {
                           Text(
                             '₹${(item.price * item.quantity).toStringAsFixed(0)}',
                             style: const TextStyle(
-                              color: Colors.orange,
+                              color: Colors.green,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
@@ -386,7 +402,7 @@ class _CartScreenState extends State<CartScreen> {
       key: _summaryKey,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.85),
+        color: Colors.white.withOpacity(0.95),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(30),
           topRight: Radius.circular(30),
@@ -404,9 +420,13 @@ class _CartScreenState extends State<CartScreen> {
         children: [
           _buildPriceRow('Subtotal', '₹${_subtotal.toStringAsFixed(0)}'),
           const SizedBox(height: 8),
-          _buildPriceRow('Delivery Fee', '₹${_deliveryFee.toStringAsFixed(0)}'),
+          _buildPriceRow(
+            'Delivery Fee',
+            _deliveryFee > 0 ? '₹${_deliveryFee.toStringAsFixed(0)}' : 'FREE',
+            valueColor: _deliveryFee > 0 ? Colors.black87 : Colors.green,
+          ),
           const SizedBox(height: 8),
-          _buildPriceRow('Taxes', '₹${_taxes.toStringAsFixed(0)}'),
+          _buildPriceRow('Taxes (5%)', '₹${_taxes.toStringAsFixed(0)}'),
           const Divider(height: 32, thickness: 1),
           _buildPriceRow(
             'Grand Total',
@@ -414,13 +434,21 @@ class _CartScreenState extends State<CartScreen> {
             isTotal: true,
           ),
           const SizedBox(height: 16),
-          const Row(
+          Row(
             children: [
-              Icon(Icons.local_shipping_outlined, color: Colors.grey, size: 20),
-              SizedBox(width: 8),
+              Icon(Icons.local_shipping_outlined,
+                  color: Colors.grey.shade600, size: 20),
+              const SizedBox(width: 8),
               Text(
-                'Estimated delivery: 2-3 days',
-                style: TextStyle(color: Colors.grey),
+                _deliveryFee > 0
+                    ? 'Add ₹${(500 - _subtotal).toStringAsFixed(0)} more for FREE delivery'
+                    : 'Estimated delivery: 2-3 days',
+                style: TextStyle(
+                  color: Colors.grey.shade700,
+                  fontSize: 13,
+                  fontWeight:
+                      _deliveryFee > 0 ? FontWeight.w600 : FontWeight.normal,
+                ),
               ),
             ],
           ),
@@ -428,11 +456,12 @@ class _CartScreenState extends State<CartScreen> {
           _buildActionButton(
             'Proceed to Checkout',
             onPressed: () {
-              // Navigator.push(
-              //   context,
-              //   MaterialPageRoute(
-              //       builder: (context) => const CheckoutScreen()),
-              // );
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Proceeding to checkout...'),
+                  backgroundColor: Colors.green,
+                ),
+              );
             },
             isPrimary: true,
             icon: Icons.payment,
@@ -440,13 +469,7 @@ class _CartScreenState extends State<CartScreen> {
           const SizedBox(height: 12),
           _buildActionButton(
             'Continue Shopping',
-            onPressed: () {
-              // Navigator.push(
-              //   context,
-              //   MaterialPageRoute(
-              //       builder: (context) => const CheckoutScreen()),
-              // );
-            },
+            onPressed: () => Navigator.pop(context),
             isPrimary: false,
             icon: Icons.shopping_bag_outlined,
           ),
@@ -455,7 +478,8 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Widget _buildPriceRow(String label, String amount, {bool isTotal = false}) {
+  Widget _buildPriceRow(String label, String amount,
+      {bool isTotal = false, Color? valueColor}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -472,19 +496,17 @@ class _CartScreenState extends State<CartScreen> {
           style: TextStyle(
             fontSize: isTotal ? 20 : 16,
             fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
-            color: isTotal ? Colors.black : Colors.black87,
+            color: valueColor ?? (isTotal ? Colors.black : Colors.black87),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildActionButton(
-    String text, {
-    required VoidCallback onPressed,
-    bool isPrimary = true,
-    required IconData icon,
-  }) {
+  Widget _buildActionButton(String text,
+      {required VoidCallback onPressed,
+      bool isPrimary = true,
+      required IconData icon}) {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
@@ -506,10 +528,9 @@ class _CartScreenState extends State<CartScreen> {
           backgroundColor: isPrimary ? Colors.green.shade600 : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
-            side:
-                isPrimary
-                    ? BorderSide.none
-                    : BorderSide(color: Colors.green.shade600, width: 2),
+            side: isPrimary
+                ? BorderSide.none
+                : BorderSide(color: Colors.green.shade600, width: 2),
           ),
           elevation: isPrimary ? 5 : 0,
           shadowColor:
@@ -520,6 +541,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 }
 
+// ==================== ANIMATED BUBBLE BACKGROUND ====================
 class AnimatedBubbleBackground extends StatefulWidget {
   const AnimatedBubbleBackground({super.key});
 
@@ -576,11 +598,11 @@ class Bubble {
   final Random random;
 
   Bubble(this.random)
-    : x = random.nextDouble(),
-      y = random.nextDouble(),
-      radius = random.nextDouble() * 12 + 5,
-      color = Colors.green.withOpacity(random.nextDouble() * 0.2 + 0.05),
-      speed = random.nextDouble() * 0.003 + 0.001;
+      : x = random.nextDouble(),
+        y = random.nextDouble(),
+        radius = random.nextDouble() * 12 + 5,
+        color = Colors.green.withOpacity(random.nextDouble() * 0.2 + 0.05),
+        speed = random.nextDouble() * 0.003 + 0.001;
 
   void move() {
     y -= speed;
