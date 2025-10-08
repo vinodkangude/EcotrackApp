@@ -1,4 +1,5 @@
-import 'package:ecotrack/login_screen.dart';
+import 'package:ecotrack/view/login_screen.dart';
+
 import 'package:flutter/material.dart';
 
 void main() {

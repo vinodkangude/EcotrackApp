@@ -1,11 +1,11 @@
-import 'package:ecotrack/login_screen.dart';
-import 'package:ecotrack/wasteadvisor_screen.dart';
+import 'package:ecotrack/view/login_screen.dart';
+import 'package:ecotrack/view/wasteadvisor_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // आवश्यक इम्पोर्ट जोडा
-import 'package:ecotrack/complaint_screen.dart';
+import 'package:ecotrack/view/complaint_screen.dart';
 
 class UserdashboardDrawer extends StatefulWidget {
   const UserdashboardDrawer({super.key});

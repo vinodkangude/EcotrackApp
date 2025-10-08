@@ -1,4 +1,4 @@
-import 'package:ecotrack/login_screen.dart';
+import 'package:ecotrack/view/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';

@@ -1,6 +1,6 @@
-import 'package:ecotrack/forgot_password_screen.dart';
-import 'package:ecotrack/signup_screen.dart';
-import 'package:ecotrack/userhome_screen.dart';
+import 'package:ecotrack/view/forgot_password_screen.dart';
+import 'package:ecotrack/view/signup_screen.dart';
+import 'package:ecotrack/view/userhome_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
