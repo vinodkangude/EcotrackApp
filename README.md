@@ -96,3 +96,13 @@ If you have run out of energy or time for your project, put a note at the top of
 ## Aditya Khedkar (7/10/25)
 ## Today's Completed Tasks
 ## 1.cart_screen , 2.market_place_2.dart , 3.order_summary, 4. delivery_address_screen
+
+
+## Aniket Pawar (7/10/25)
+## Today's Completed Tasks
+## MarketPlace_1, Gamification, oeder_success, payment_seccess, Product_details,  
+
+
+## Aniket Pawar (8/10/25)
+## Today's Completed Tasks
+## razorPayment, sailorProfile, worker_dashboard, Worker_Notification,Navigation
