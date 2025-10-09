@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 
+import 'product_details.dart';
+
 void main() {
   runApp(const EcoMarketplaceApp());
 }
@@ -21,11 +23,16 @@ class EcoMarketplaceApp extends StatelessWidget {
   }
 }
 
+// *UPDATED Product Model* to include fields for the detail screen
 class Product {
   final String title;
   final String subtitle;
   final String category;
-  final String price;
+  final double price; // Changed from String to double for detail screen logic
+  final double oldPrice; // Added for detail screen
+  final List<String> features; // Added for detail screen
+  final double rating; // Added for detail screen
+  final String storeName; // Added for detail screen
   final IconData icon;
   final Color color;
   final String imageUrl;
@@ -35,6 +42,10 @@ class Product {
     required this.subtitle,
     required this.category,
     required this.price,
+    required this.oldPrice,
+    required this.features,
+    required this.rating,
+    required this.storeName,
     required this.icon,
     required this.color,
     required this.imageUrl,
@@ -55,57 +66,82 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
   bool _showOverlay = false;
   String _selectedCategory = 'All';
 
+  // *UPDATED Product Data* to include all required fields
   final List<Product> allProducts = [
     Product(
       title: 'Organic Compost',
-      subtitle: 'Natural fertilizer',
+      subtitle: '100% natural, nutrient-rich soil booster.',
       category: 'Compost',
-      price: '₹450',
+      price: 450.0,
+      oldPrice: 599.0,
+      features: ['100% Natural', 'Odor-free', 'Soil Booster'],
+      rating: 4.5,
+      storeName: 'EcoFarm India',
       icon: Icons.eco,
       color: Colors.green,
       imageUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Recycled Paper Notebook',
-      subtitle: 'Eco-friendly',
+      subtitle: 'A5, 120 pages, 100% recycled fibers.',
       category: 'Stationery',
-      price: '₹299',
+      price: 299.0,
+      oldPrice: 350.0,
+      features: ['Recycled Paper', 'A5 Size', 'Biodegradable'],
+      rating: 4.8,
+      storeName: 'GreenWrite Supplies',
       icon: Icons.book,
       color: Colors.blue,
       imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Bamboo Utensils',
-      subtitle: 'Kitchen essentials',
+      subtitle: 'Fork, spoon, and knife set with linen pouch.',
       category: 'Kitchen',
-      price: '₹350',
+      price: 350.0,
+      oldPrice: 400.0,
+      features: ['Sustainable Bamboo', 'Travel Kit', 'Reusable'],
+      rating: 4.3,
+      storeName: 'Bamboo Bliss',
       icon: Icons.restaurant,
       color: Colors.brown,
       imageUrl: 'https://images.unsplash.com/photo-1596040033229-a0b55ee2d2e9?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Organic Veggie Seeds Pack',
-      subtitle: 'Grow your own food',
+      subtitle: 'Heirloom variety, non-GMO, 10-pack assortment.',
       category: 'Seeds',
-      price: '₹199',
+      price: 199.0,
+      oldPrice: 250.0,
+      features: ['Non-GMO', 'Heirloom', 'High Germination'],
+      rating: 4.9,
+      storeName: 'Seedling Dreams',
       icon: Icons.local_florist,
       color: Colors.pink,
       imageUrl: 'https://images.unsplash.com/photo-1592150621744-aca64f48394a?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Organic Cotton Jute Bag',
-      subtitle: 'Reusable shopping bag',
+      subtitle: 'Large size, durable, perfect for shopping.',
       category: 'Fashion',
-      price: '₹450',
+      price: 450.0,
+      oldPrice: 550.0,
+      features: ['Organic Cotton', 'Durable Jute', 'Reuasable'],
+      rating: 4.1,
+      storeName: 'Aura Bags',
       icon: Icons.shopping_bag,
       color: Colors.orange,
       imageUrl: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Solar LED Lights',
-      subtitle: 'Eco-friendly lighting',
+      subtitle: 'Automatic outdoor path lights, pack of 4.',
       category: 'Garden',
-      price: '₹799',
+      price: 799.0,
+      oldPrice: 999.0,
+      features: ['Solar Powered', 'Weatherproof', 'Easy Install'],
+      rating: 4.6,
+      storeName: 'SunLight Innovations',
       icon: Icons.light_mode,
       color: Colors.amber,
       imageUrl: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=400&h=300&fit=crop',
@@ -152,6 +188,25 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
   List<Product> get filteredProducts {
     if (_selectedCategory == 'All') return allProducts;
     return allProducts.where((p) => p.category == _selectedCategory).toList();
+  }
+
+  // *New* Navigation method
+  void _navigateToDetail(BuildContext context, Product product) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ProductDetailScreenWithParams(
+          name: product.title,
+          description: product.subtitle, // Using subtitle as description
+          imageUrl: product.imageUrl,
+          basePrice: product.price,
+          oldPrice: product.oldPrice,
+          features: product.features,
+          category: product.category,
+          storeName: product.storeName,
+          rating: product.rating,
+        ),
+      ),
+    );
   }
 
   @override
@@ -239,8 +294,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                 ),
               ),
             ),
-          ),
-        );
+        ));
       },
     );
   }
@@ -368,138 +422,144 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
     );
   }
 
+  // *UPDATED* to be tappable
   Widget _buildEnhancedProductCard(Product product) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.white, Colors.grey.shade50],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+    return GestureDetector(
+      onTap: () => _navigateToDetail(context, product),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white, Colors.grey.shade50],
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 3,
-            child: Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                  child: Image.network(
-                    product.imageUrl,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              product.color.withOpacity(0.7),
-                              product.color,
-                            ],
-                          ),
-                        ),
-                        child: Center(
-                          child: Icon(product.icon, size: 40, color: Colors.white),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.9),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 8,
-                        ),
-                      ],
-                    ),
-                    child: Icon(Icons.favorite_border, size: 16, color: product.color),
-                  ),
-                ),
-              ],
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 3,
+              child: Stack(
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Colors.orange.shade100, Colors.orange.shade200],
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          product.category,
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: Colors.orange.shade800,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                  Hero( // Added Hero for animation
+                    tag: product.imageUrl,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                      child: Image.network(
+                        product.imageUrl,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  product.color.withOpacity(0.7),
+                                  product.color,
+                                ],
+                              ),
+                            ),
+                            child: Center(
+                              child: Icon(product.icon, size: 40, color: Colors.white),
+                            ),
+                          );
+                        },
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        product.subtitle,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2D5F3F),
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                    ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        product.price,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2D5F3F),
-                        ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.9),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 8,
+                          ),
+                        ],
                       ),
-                      _buildSmallGlossyButton(),
-                    ],
+                      child: Icon(Icons.favorite_border, size: 16, color: product.color),
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
+            Expanded(
+              flex: 2,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Colors.orange.shade100, Colors.orange.shade200],
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            product.category,
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: Colors.orange.shade800,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          product.subtitle,
+                          style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF2D5F3F),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '₹${product.price.toStringAsFixed(0)}', // Updated to double
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF2D5F3F),
+                          ),
+                        ),
+                        _buildSmallGlossyButton(),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+    ));
   }
 
   Widget _buildSmallGlossyButton() {
@@ -709,6 +769,35 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
   }
 
   Widget _buildFeaturedProducts() {
+    // Using dummy data structure here, since the featured cards are hardcoded widgets
+    final featuredProduct1 = Product(
+      title: 'Premium Organic Compost',
+      subtitle: '100% natural, nutrient-rich soil booster.',
+      category: 'Compost',
+      price: 500.0,
+      oldPrice: 650.0,
+      features: ['100% Natural', 'Odor-free', 'Soil Booster'],
+      rating: 4.5,
+      storeName: 'EcoFarm India',
+      icon: Icons.grass,
+      color: Colors.green.shade700,
+      imageUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
+    );
+
+    final featuredProduct2 = Product(
+      title: 'Bamboo Garden Tools Set',
+      subtitle: 'Essential, durable, and eco-friendly gardening set.',
+      category: 'Garden',
+      price: 899.0,
+      oldPrice: 1100.0,
+      features: ['Sustainable Bamboo', 'Durable', 'Toxin-Free'],
+      rating: 4.7,
+      storeName: 'Crafty Co.',
+      icon: Icons.yard,
+      color: Colors.brown.shade700,
+      imageUrl: 'https://images.unsplash.com/photo-1617576683096-00fc8eecb3af?w=400&h=300&fit=crop',
+    );
+
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -763,27 +852,29 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
             children: [
               Expanded(
                 child: _buildAnimatedProductCard(
-                  'Compost',
-                  'Premium Organic Compost',
-                  'by EcoFarm',
-                  '₹500',
-                  Colors.green.shade700,
-                  Icons.grass,
-                  'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
+                  featuredProduct1.category,
+                  featuredProduct1.title,
+                  featuredProduct1.storeName,
+                  '₹${featuredProduct1.price.toStringAsFixed(0)}',
+                  featuredProduct1.color,
+                  featuredProduct1.icon,
+                  featuredProduct1.imageUrl,
                   0,
+                  onTap: () => _navigateToDetail(context, featuredProduct1),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _buildAnimatedProductCard(
-                  'Garden',
-                  'Bamboo Garden Tools Set',
-                  'by Crafty Co.',
-                  '₹899',
-                  Colors.brown.shade700,
-                  Icons.yard,
-                  'https://images.unsplash.com/photo-1617576683096-00fc8eecb3af?w=400&h=300&fit=crop',
+                  featuredProduct2.category,
+                  featuredProduct2.title,
+                  featuredProduct2.storeName,
+                  '₹${featuredProduct2.price.toStringAsFixed(0)}',
+                  featuredProduct2.color,
+                  featuredProduct2.icon,
+                  featuredProduct2.imageUrl,
                   200,
+                  onTap: () => _navigateToDetail(context, featuredProduct2),
                 ),
               ),
             ],
@@ -793,7 +884,18 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
     );
   }
 
-  Widget _buildAnimatedProductCard(String tag, String title, String seller, String price, Color color, IconData icon, String imageUrl, int delay) {
+  // *UPDATED* to accept onTap callback
+  Widget _buildAnimatedProductCard(
+      String tag,
+      String title,
+      String seller,
+      String price,
+      Color color,
+      IconData icon,
+      String imageUrl,
+      int delay, {
+      required VoidCallback onTap,
+      }) {
     return TweenAnimationBuilder(
       tween: Tween<double>(begin: 0, end: 1),
       duration: Duration(milliseconds: 800 + delay),
@@ -801,157 +903,171 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       builder: (context, double value, child) {
         return Transform.scale(
           scale: value,
-          child: _buildProductCard(tag, title, seller, price, color, icon, imageUrl),
+          child: _buildProductCard(tag, title, seller, price, color, icon, imageUrl, onTap),
         );
       },
     );
   }
 
-  Widget _buildProductCard(String tag, String title, String seller, String price, Color color, IconData icon, String imageUrl) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.white, Colors.grey.shade50],
+  // *UPDATED* to be tappable with Hero animation tag
+  Widget _buildProductCard(
+      String tag,
+      String title,
+      String seller,
+      String price,
+      Color color,
+      IconData icon,
+      String imageUrl,
+      VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white, Colors.grey.shade50],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: Colors.white.withOpacity(0.9),
+              blurRadius: 12,
+              offset: const Offset(-4, -4),
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-          BoxShadow(
-            color: Colors.white.withOpacity(0.9),
-            blurRadius: 12,
-            offset: const Offset(-4, -4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                child: Image.network(
-                  imageUrl,
-                  height: 120,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                Hero( // Added Hero for animation
+                  tag: imageUrl,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    child: Image.network(
+                      imageUrl,
                       height: 120,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            color.withOpacity(0.8),
-                            color,
-                            color.withOpacity(0.9),
-                          ],
-                        ),
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                      ),
-                      child: Center(
-                        child: Icon(icon, size: 48, color: Colors.white.withOpacity(0.9)),
-                      ),
-                    );
-                  },
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          height: 120,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                color.withOpacity(0.8),
+                                color,
+                                color.withOpacity(0.9),
+                              ],
+                            ),
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                          ),
+                          child: Center(
+                            child: Icon(icon, size: 48, color: Colors.white.withOpacity(0.9)),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  height: 40,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withOpacity(0.3),
-                        Colors.transparent,
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    height: 40,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white.withOpacity(0.3),
+                          Colors.transparent,
+                        ],
+                      ),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Colors.orange.shade100, Colors.orange.shade200],
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.orange.withOpacity(0.3),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
                       ],
                     ),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Colors.orange.shade100, Colors.orange.shade200],
-                    ),
-                    borderRadius: BorderRadius.circular(6),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.orange.withOpacity(0.3),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
+                    child: Text(
+                      tag,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Colors.orange.shade800,
+                        fontWeight: FontWeight.w600,
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D5F3F),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    seller,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        price,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF2D5F3F),
+                        ),
+                      ),
+                      _buildGlossyButton('Buy Now'),
                     ],
                   ),
-                  child: Text(
-                    tag,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.orange.shade800,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2D5F3F),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  seller,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      price,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2D5F3F),
-                      ),
-                    ),
-                    _buildGlossyButton('Buy Now'),
-                  ],
-                ),
               ],
             ),
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildGlossyButton(String text) {
@@ -1108,126 +1224,132 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
     );
   }
 
+  // *UPDATED* to be tappable
   Widget _buildGridProductCard(Product product) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.white, Colors.grey.shade50],
+    return GestureDetector(
+      onTap: () => _navigateToDetail(context, product),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white, Colors.grey.shade50],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Colors.white.withOpacity(0.9),
+              blurRadius: 10,
+              offset: const Offset(-3, -3),
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: Colors.white.withOpacity(0.9),
-            blurRadius: 10,
-            offset: const Offset(-3, -3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                child: Image.network(
-                  product.imageUrl,
-                  height: 100,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                Hero( // Added Hero for animation
+                  tag: product.imageUrl,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    child: Image.network(
+                      product.imageUrl,
                       height: 100,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            product.color.withOpacity(0.7),
-                            product.color,
-                            product.color.withOpacity(0.8),
-                          ],
-                        ),
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                      ),
-                      child: Center(
-                        child: Icon(product.icon, size: 40, color: Colors.white.withOpacity(0.9)),
-                      ),
-                    );
-                  },
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          height: 100,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                product.color.withOpacity(0.7),
+                                product.color,
+                                product.color.withOpacity(0.8),
+                              ],
+                            ),
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                          ),
+                          child: Center(
+                            child: Icon(product.icon, size: 40, color: Colors.white.withOpacity(0.9)),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  height: 30,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withOpacity(0.3),
-                        Colors.transparent,
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    height: 30,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white.withOpacity(0.3),
+                          Colors.transparent,
+                        ],
+                      ),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Colors.orange.shade100, Colors.orange.shade200],
+                      ),
+                      borderRadius: BorderRadius.circular(4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.orange.withOpacity(0.3),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
                       ],
                     ),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Colors.orange.shade100, Colors.orange.shade200],
-                    ),
-                    borderRadius: BorderRadius.circular(4),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.orange.withOpacity(0.3),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
+                    child: Text(
+                      product.category,
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: Colors.orange.shade800,
+                        fontWeight: FontWeight.w600,
                       ),
-                    ],
-                  ),
-                  child: Text(
-                    product.category,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: Colors.orange.shade800,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  product.subtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2D5F3F),
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 6),
+                  Text(
+                    product.subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D5F3F),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'by EcoShop',
+                  'by ${product.storeName}', // Used actual store name
                   style: TextStyle(
                     fontSize: 9,
                     color: Colors.grey.shade600,
@@ -1238,7 +1360,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      product.price,
+                      '₹${product.price.toStringAsFixed(0)}', // Updated to double
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -1278,7 +1400,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
           ),
         ],
       ),
-    );
+     ) );
   }
 
   Widget _buildSellProducts() {
@@ -1491,8 +1613,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                 ],
               ),
             ),
-          ),
-        );
+         ) );
       },
     );
-  }}
+  }
+}

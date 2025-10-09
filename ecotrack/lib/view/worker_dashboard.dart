@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'tast_details.dart';
+import 'worker_notification.dart';
 import 'package:intl/intl.dart';
 
 // Import the required packages for the TaskDetailsScreen (even if simplified below)
 import 'package:google_fonts/google_fonts.dart'; 
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
-
-import 'task_details_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -234,7 +234,7 @@ class EntryScreen extends StatelessWidget {
 }
 
 // =========================================================================
-// 3. WORKER DASHBOARD SCREEN (TaskCard navigation updated)
+// 3. WORKER DASHBOARD SCREEN (Bottom Navigation Updated)
 // =========================================================================
 
 class WorkerDashboardScreen extends StatefulWidget {
@@ -254,6 +254,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
@@ -285,6 +286,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: const Color(0xFFF5F7FA),
       appBar: _buildAppBar(),
       drawer: _buildDrawer(context),
@@ -316,9 +318,57 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
     return BottomNavigationBar(
       currentIndex: _currentIndex,
       onTap: (index) {
-        setState(() {
-          _currentIndex = index;
-        });
+        // Handle navigation based on selected index
+        if (index == 0) {
+          // Dashboard - Stay on current screen
+          setState(() {
+            _currentIndex = 0;
+          });
+        } else if (index == 1) {
+          // Tasks - Navigate to Full Assigned Tasks Screen
+          setState(() {
+            _currentIndex = 1;
+          });
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => FullAssignedTasksScreen(tasks: dummyTasks),
+            ),
+          ).then((_) {
+            // Reset to Dashboard after returning
+            setState(() {
+              _currentIndex = 0;
+            });
+          });
+        } else if (index == 2) {
+          // Notifications - Navigate to Notifications Screen
+          setState(() {
+            _currentIndex = 2;
+          });
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const NotificationsScreen(),
+            ),
+          ).then((_) {
+            // Reset to Dashboard after returning
+            setState(() {
+              _currentIndex = 0;
+            });
+          });
+        } else if (index == 3) {
+          // Profile - Open Drawer
+          setState(() {
+            _currentIndex = 3;
+          });
+          _scaffoldKey.currentState?.openDrawer();
+          // Reset to Dashboard
+          Future.delayed(const Duration(milliseconds: 100), () {
+            setState(() {
+              _currentIndex = 0;
+            });
+          });
+        }
       },
       selectedItemColor: const Color(0xFF1E90FF),
       unselectedItemColor: Colors.grey,
@@ -396,11 +446,11 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                 icon: const Icon(Icons.notifications_rounded,
                     color: Color(0xFF1E90FF)),
                 onPressed: () {
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(
-                  //       builder: (context) => const NotificationsScreen()),
-                  // );
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const NotificationsScreen()),
+                  );
                 },
               ),
             ),
@@ -598,11 +648,11 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                     badge: '3',
                     onTap: () {
                       Navigator.pop(context);
-                      // Navigator.push(
-                      //   context,
-                      //   MaterialPageRoute(
-                      //       builder: (context) => const NotificationsScreen()),
-                      // );
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => const NotificationsScreen()),
+                      );
                     },
                   ),
                   _buildRefinedDrawerItem(
@@ -933,7 +983,6 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                 },
                 child: TaskCard(
                   task: task,
-                  // >>> NAVIGATION IMPLEMENTED HERE <<<
                   onTap: () {
                     Navigator.push(
                       context,
@@ -1183,94 +1232,6 @@ class TaskCard extends StatelessWidget {
 }
 
 // =========================================================================
-// TASK DETAILS SCREEN - (Required for navigation, using the provided UI logic)
-// =========================================================================
-// NOTE: I am including a simplified version of TaskDetailsScreen here
-// just for navigation to be correct. The full version is complex and dynamic.
-
-// class TaskDetailsScreen extends StatefulWidget {
-//   final Task task;
-//   const TaskDetailsScreen({super.key, required this.task});
-
-//   @override
-//   State<TaskDetailsScreen> createState() => _TaskDetailsScreenState();
-// }
-
-// class _TaskDetailsScreenState extends State<TaskDetailsScreen> {
-//   // Minimal state setup for a valid StatefulWidget
-//   final TextEditingController _notesController = TextEditingController();
-//   File? _beforePhoto;
-//   File? _afterPhoto;
-//   String _taskStatus = 'assigned'; // assigned, in_progress, completed
-//   DateTime? _inProgressTime;
-//   DateTime? _completedTime;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _taskStatus = widget.task.status.toLowerCase().replaceAll(' ', '_');
-//     // Initialize based on status for a functional start
-//     if (_taskStatus == 'in_progress') {
-//         _inProgressTime = DateTime.now().subtract(const Duration(minutes: 30));
-//     } else if (_taskStatus == 'completed') {
-//         _inProgressTime = widget.task.dateTime.add(const Duration(hours: 1));
-//         _completedTime = _inProgressTime!.add(const Duration(hours: 2));
-//     }
-//   }
-
-//   // Helper method used in your original second code for timeline formatting
-//   String _getFormattedTime(DateTime? dateTime) {
-//     if (dateTime == null) return 'Pending';
-//     return DateFormat('d MMM, h:mm a').format(dateTime);
-//   }
-  
-//   @override
-//   Widget build(BuildContext context) {
-//     // This build method returns a minimal placeholder/scaffold
-//     return Scaffold(
-//       appBar: AppBar(
-//         title: Text('${widget.task.title} Details'),
-//         backgroundColor: Colors.white,
-//       ),
-//       body: Center(
-//         child: Padding(
-//           padding: const EdgeInsets.all(16.0),
-//           child: Column(
-//             mainAxisAlignment: MainAxisAlignment.center,
-//             children: [
-//               const Icon(Icons.assignment_rounded, size: 80, color: Color(0xFF1E90FF)),
-//               const SizedBox(height: 20),
-//               Text(
-//                 widget.task.title,
-//                 textAlign: TextAlign.center,
-//                 style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.bold),
-//               ),
-//               const SizedBox(height: 10),
-//               Text(
-//                 'Status: ${widget.task.status}',
-//                 style: GoogleFonts.inter(fontSize: 16, color: widget.task.statusTextColor),
-//               ),
-//               const SizedBox(height: 30),
-//               // To fully implement the complex UI, you would use the rest of your second code's build method here.
-//               ElevatedButton(
-//                 onPressed: () => Navigator.pop(context),
-//                 child: const Text('Go Back to Dashboard'),
-//               ),
-//             ],
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-  
-//   @override
-//   void dispose() {
-//     _notesController.dispose();
-//     super.dispose();
-//   }
-// }
-
-// =========================================================================
 // FULL ASSIGNED TASKS SCREEN
 // =========================================================================
 
@@ -1293,7 +1254,6 @@ class FullAssignedTasksScreen extends StatelessWidget {
           return TaskCard(
             task: task,
             onTap: () {
-              // Navigation from the 'View All' screen
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -1307,24 +1267,3 @@ class FullAssignedTasksScreen extends StatelessWidget {
     );
   }
 }
-
-// =========================================================================
-// NOTIFICATIONS SCREEN
-// =========================================================================
-
-// class NotificationsScreen extends StatelessWidget {
-//   const NotificationsScreen({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: AppBar(
-//         title: const Text('Notifications'),
-//         backgroundColor: const Color(0xFF1E90FF),
-//       ),
-//       body: const Center(
-//         child: Text('No notifications yet.'),
-//       ),
-//     );
-//   }
-// }

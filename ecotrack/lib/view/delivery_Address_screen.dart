@@ -1,27 +1,28 @@
+import 'dart:math';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
-import 'dart:ui'; // Required for ImageFilter and BackdropFilter
-import 'dart:async'; // Required for Timer
-import 'dart:math'; // Required for Random
+import 'order_summary.dart'; 
 
-// Placeholder for the next screen
-class SummaryScreen extends StatelessWidget {
-  const SummaryScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Order Summary")),
-      body: const Center(
-        child: Text("This is the Summary Screen."),
-      ),
-    );
-  }
-}
-
+// --- ENUM (UNMODIFIED) ---
 enum AddressType { home, office, other }
 
+// --- SCREEN WIDGET (UNMODIFIED FUNCTIONALITY) ---
 class DeliveryAddressScreen extends StatefulWidget {
-  const DeliveryAddressScreen({super.key});
+  final String productName;
+  final String productImage;
+  final double totalPrice;
+  final int quantity;
+  final double basePrice;
+
+  const DeliveryAddressScreen({
+    super.key,
+    required this.productName,
+    required this.productImage,
+    required this.totalPrice,
+    required this.quantity,
+    required this.basePrice,
+  });
 
   @override
   State<DeliveryAddressScreen> createState() => _DeliveryAddressScreenState();
@@ -35,7 +36,8 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   final _houseController = TextEditingController();
   final _streetController = TextEditingController();
   final _cityController = TextEditingController();
-  final _pincodeController = TextEditingController();
+  // Correction: Ensure correct type declaration for TextEditingController
+  final _pincodeController = TextEditingController(); 
   final _stateController = TextEditingController();
   final _instructionsController = TextEditingController();
 
@@ -57,10 +59,23 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
 
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
-      print('Form is valid. Navigating to Summary...');
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => const SummaryScreen()),
+        MaterialPageRoute(
+          builder: (context) => OrderSummaryScreen(
+            productName: widget.productName,
+            productImage: widget.productImage,
+            totalPrice: widget.totalPrice,
+            quantity: widget.quantity,
+            basePrice: widget.basePrice,
+            customerName: _nameController.text,
+            customerMobile: _mobileController.text,
+            deliveryAddress:
+                '${_houseController.text}, ${_streetController.text}, ${_cityController.text}, ${_stateController.text} - ${_pincodeController.text}',
+            addressType: _selectedAddressType,
+            deliveryInstructions: _instructionsController.text,
+          ),
+        ),
       );
     }
   }
@@ -68,13 +83,30 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      // Changed background to transparent to let the Stack's background show through
+      backgroundColor: Colors.transparent,
       bottomNavigationBar: _buildContinueButton(),
       body: Stack(
         children: [
+          // Background: Animated Bubbles + Subtle Gradient
           const AnimatedBubbleBackground(),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(0.0),
+                  Colors.green.shade50.withOpacity(0.2),
+                ],
+                stops: const [0.5, 1.0],
+              ),
+            ),
+          ),
+          // Foreground Content
           SafeArea(
             child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,17 +114,22 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
                   const SizedBox(height: 20),
                   _buildHeader(),
                   const SizedBox(height: 10),
-                  Text(
-                    'Where should we deliver your eco product?',
-                    style: TextStyle(color: Colors.grey.shade700, fontSize: 16),
+                  const Padding(
+                    padding: EdgeInsets.only(left: 4.0),
+                    child: Text(
+                      'Where should we deliver your eco product?',
+                      style: TextStyle(color: Colors.black54, fontSize: 16, fontWeight: FontWeight.w500),
+                    ),
                   ),
+                  const SizedBox(height: 20),
+                  _buildOrderSummaryCard(),
                   const SizedBox(height: 20),
                   _buildAddressFormCard(),
                   const SizedBox(height: 20),
                   _buildAddressTypeCard(),
                   const SizedBox(height: 20),
                   _buildInstructionsCard(),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 40), // Extra space for bottom button clearance
                 ],
               ),
             ),
@@ -102,6 +139,8 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     );
   }
 
+  // --- WIDGET BUILDERS (REFINED GLOSSINESS) ---
+
   Widget _buildHeader() {
     return Row(
       children: [
@@ -110,15 +149,23 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(15),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8), // Increased blur
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.4),
+                  // Frosted glass effect
+                  color: Colors.white.withOpacity(0.5),
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: Colors.white.withOpacity(0.2)),
+                  border: Border.all(color: Colors.white.withOpacity(0.4), width: 1.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: const Icon(Icons.arrow_back, color: Colors.black, size: 24),
+                child: const Icon(Icons.arrow_back, color: Colors.black87, size: 24),
               ),
             ),
           ),
@@ -127,12 +174,75 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
         const Text(
           'Delivery Address',
           style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
+            fontSize: 26, // Slightly larger
+            fontWeight: FontWeight.w900, // Thicker font weight
             color: Colors.black87,
+            letterSpacing: -0.5,
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildOrderSummaryCard() {
+    return _buildGlassyCard(
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              widget.productImage,
+              width: 70,
+              height: 70,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  width: 70,
+                  height: 70,
+                  color: Colors.grey[200],
+                  child: const Icon(Icons.image, color: Colors.grey),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.productName,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.green.shade200),
+                  ),
+                  child: Text(
+                    'Qty: ${widget.quantity} • ₹${widget.totalPrice.toStringAsFixed(0)}',
+                    style: TextStyle(
+                      color: Colors.green.shade800,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.receipt_long, color: Colors.green, size: 28),
+        ],
+      ),
     );
   }
 
@@ -142,6 +252,8 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
         key: _formKey,
         child: Column(
           children: [
+            _buildSectionTitle('Contact Details'),
+            const SizedBox(height: 10),
             _buildTextField(
               controller: _nameController,
               hintText: 'Full Name',
@@ -160,7 +272,9 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
+            _buildSectionTitle('Address Details'),
+            const SizedBox(height: 10),
             _buildTextField(
               controller: _houseController,
               hintText: 'House / Building Number',
@@ -194,7 +308,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
                     keyboardType: TextInputType.number,
                     validator: (value) {
                       if (value!.isEmpty) return 'Enter pincode';
-                      if (value.length != 6) return 'Enter a valid 6-digit pincode';
+                      if (value.length != 6) return 'Enter valid 6-digit pincode';
                       return null;
                     },
                   ),
@@ -211,13 +325,21 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Checkbox(
-                  value: _saveAddress,
-                  onChanged: (value) => setState(() => _saveAddress = value!),
-                  activeColor: Colors.green,
-                  visualDensity: VisualDensity.compact,
+                Theme(
+                  data: ThemeData(
+                    unselectedWidgetColor: Colors.black54, // Unselected border color
+                  ),
+                  child: Checkbox(
+                    value: _saveAddress,
+                    onChanged: (value) => setState(() => _saveAddress = value!),
+                    activeColor: Colors.green, // Selected color
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
-                const Text('Save this address for future orders'),
+                const Text(
+                  'Save this address for future orders',
+                  style: TextStyle(color: Colors.black87),
+                ),
               ],
             ),
           ],
@@ -231,10 +353,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Address Type',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          _buildSectionTitle('Select Address Type'),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -276,26 +395,37 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     bool isSelected = _selectedAddressType == type;
     return GestureDetector(
       onTap: () => setState(() => _selectedAddressType = type),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 8),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.green.shade50.withOpacity(0.6) : Colors.white.withOpacity(0.3),
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? Colors.white : Colors.white.withOpacity(0.3),
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: isSelected ? Colors.green : Colors.white.withOpacity(0.4),
-            width: 1.5,
+            color: isSelected ? Colors.green.shade400 : Colors.white.withOpacity(0.5),
+            width: isSelected ? 2 : 1,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.green.withOpacity(0.2),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  )
+                ]
+              : null,
         ),
-        child: Row(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: isSelected ? Colors.green.shade700 : Colors.black54),
-            const SizedBox(width: 8),
+            const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(
                 color: isSelected ? Colors.green.shade800 : Colors.black54,
-                fontWeight: FontWeight.bold,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                fontSize: 13,
               ),
             ),
           ],
@@ -309,61 +439,110 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Delivery Instructions (Optional)',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          _buildSectionTitle('Delivery Instructions (Optional)'),
           const SizedBox(height: 16),
           _buildTextField(
             controller: _instructionsController,
             hintText: 'e.g., Ring the bell twice, Leave at the door, etc.',
             maxLines: 3,
           ),
+          const SizedBox(height: 8),
         ],
       ),
     );
   }
 
   Widget _buildContinueButton() {
-    return Container(
-      color: Colors.white.withOpacity(0.8),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-      child: ElevatedButton(
-        onPressed: _submitForm,
-        style: ElevatedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          backgroundColor: const Color(0xFF388E3C),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.85), // Solid white on top of blur
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 20,
+                offset: const Offset(0, -5),
+              ),
+            ],
           ),
-          elevation: 5,
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Continue to Summary',
-              style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
+          padding: EdgeInsets.fromLTRB(20, 10, 20, MediaQuery.of(context).padding.bottom + 10),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF388E3C).withOpacity(0.5),
+                  blurRadius: 15,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-            SizedBox(width: 8),
-            Icon(Icons.arrow_forward, color: Colors.white),
-          ],
+            child: ElevatedButton(
+              onPressed: _submitForm,
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                backgroundColor: const Color(0xFF388E3C), // Dark green color
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                elevation: 0,
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Continue to Order Summary',
+                    style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 18),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
+  // --- HELPER WIDGETS ---
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: Colors.black87,
+        ),
+      ),
+    );
+  }
+
+  // Master Glassy Card Container
   Widget _buildGlassyCard({required Widget child}) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20), // Slightly larger radius
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15), // Increased blur for stronger effect
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.6),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withOpacity(0.3), width: 1.5),
+            color: Colors.white.withOpacity(0.4), // More transparency
+            borderRadius: BorderRadius.circular(20),
+            // Glossy border effect
+            border: Border.all(color: Colors.white.withOpacity(0.6), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 30,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
           child: child,
         ),
@@ -372,6 +551,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   }
 
   TextFormField _buildTextField({
+    // Correction: Ensure correct type declaration here
     required TextEditingController controller,
     required String hintText,
     IconData? icon,
@@ -384,24 +564,26 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       keyboardType: keyboardType,
       maxLines: maxLines,
       validator: validator,
+      cursorColor: Colors.green.shade700,
+      style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
-        prefixIcon: icon != null ? Icon(icon, color: Colors.grey.shade600) : null,
+        prefixIcon: icon != null ? Icon(icon, color: Colors.green.shade700) : null, // Green icons
         hintText: hintText,
-        hintStyle: TextStyle(color: Colors.grey.shade500),
-        fillColor: Colors.white.withOpacity(0.8),
+        hintStyle: TextStyle(color: Colors.grey.shade600),
+        fillColor: Colors.white.withOpacity(0.85), // More opaque fill for contrast
         filled: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.5)),
+          borderSide: BorderSide.none, // Removed default border
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.5), width: 1.5),
+          borderSide: BorderSide(color: Colors.white.withOpacity(0.7), width: 1.5), // Lighter, glossy border
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: Colors.green, width: 2.5),
+          borderSide: const BorderSide(color: Color(0xFF388E3C), width: 2.5), // Solid green focus
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
@@ -416,7 +598,8 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   }
 }
 
-// ***** WIDGET FOR ENHANCED BUBBLE ANIMATION *****
+// --- ANIMATED BACKGROUND WIDGET (REFINED COLORS/OPACITY) ---
+
 class AnimatedBubbleBackground extends StatefulWidget {
   const AnimatedBubbleBackground({super.key});
 
@@ -424,18 +607,19 @@ class AnimatedBubbleBackground extends StatefulWidget {
   State<AnimatedBubbleBackground> createState() => _AnimatedBubbleBackgroundState();
 }
 
-class _AnimatedBubbleBackgroundState extends State<AnimatedBubbleBackground> with SingleTickerProviderStateMixin {
+class _AnimatedBubbleBackgroundState extends State<AnimatedBubbleBackground>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late List<Bubble> _bubbles;
   final Random _random = Random();
-  final int _numberOfBubbles = 25;
+  final int _numberOfBubbles = 30; // Increased number of bubbles
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 20),
+      duration: const Duration(seconds: 30), // Slower animation
     )..repeat();
 
     _bubbles = List.generate(_numberOfBubbles, (index) => Bubble(random: _random));
@@ -443,7 +627,7 @@ class _AnimatedBubbleBackgroundState extends State<AnimatedBubbleBackground> wit
     _controller.addListener(() {
       setState(() {
         for (var bubble in _bubbles) {
-          bubble.update(_controller.value); // Pass the controller value for animations
+          bubble.update(_controller.value);
         }
       });
     });
@@ -457,10 +641,11 @@ class _AnimatedBubbleBackgroundState extends State<AnimatedBubbleBackground> wit
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(color: Colors.white),
-        ..._bubbles.map((bubble) => Positioned(
+    return Container(
+      color: Colors.white, // Base white color
+      child: Stack(
+        children: [
+          ..._bubbles.map((bubble) => Positioned(
               left: bubble.x * MediaQuery.of(context).size.width,
               top: bubble.y * MediaQuery.of(context).size.height,
               child: AnimatedOpacity(
@@ -469,11 +654,13 @@ class _AnimatedBubbleBackgroundState extends State<AnimatedBubbleBackground> wit
                 child: Transform.scale(
                   scale: bubble.size,
                   child: Container(
+                    width: 1, // Base size is 1, scaled by bubble.size
+                    height: 1,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          bubble.color.withOpacity(0.4),
+                          bubble.color.withOpacity(0.5), // Higher base opacity
                           Colors.white.withOpacity(0),
                         ],
                       ),
@@ -482,12 +669,12 @@ class _AnimatedBubbleBackgroundState extends State<AnimatedBubbleBackground> wit
                 ),
               ),
             )),
-      ],
+        ],
+      ),
     );
   }
 }
 
-// ***** ENHANCED BUBBLE ANIMATION LOGIC (PULSATING & FADING) *****
 class Bubble {
   final Random random;
   late double x;
@@ -498,63 +685,55 @@ class Bubble {
   late double speedY;
   late double swayMagnitude;
   late double swayFrequency;
-  late Duration animationDuration;
-  late double animationOffset; // To make each bubble's animation unique
+  late double animationOffset;
   late Color color;
   final double initialY;
 
-  Bubble({required this.random})
-      : initialY = random.nextDouble() + 1.0 {
+  Bubble({required this.random}) : initialY = random.nextDouble() + 1.0 {
     _reset(isFirstTime: true);
   }
 
   void _reset({bool isFirstTime = false}) {
     y = isFirstTime ? initialY : 1.1;
     x = random.nextDouble();
-    initialSize = random.nextDouble() * 30 + 20; // Base size for scaling
-    size = 1.0; // Scale factor
+    initialSize = random.nextDouble() * 40 + 30; // Increased max size
+    size = 1.0;
     opacity = 0.0;
-    speedY = random.nextDouble() * 0.001 + 0.0005;
-    swayMagnitude = random.nextDouble() * 0.001;
-    swayFrequency = random.nextDouble() * 5 + 2;
-    animationOffset = random.nextDouble() * pi * 2; // Random start point in the sine wave
+    speedY = random.nextDouble() * 0.0005 + 0.0002; // Slower speed
+    swayMagnitude = random.nextDouble() * 0.0008; // Less sway
+    swayFrequency = random.nextDouble() * 4 + 2;
+    animationOffset = random.nextDouble() * pi * 2;
     color = _getRandomBubbleColor();
   }
 
   Color _getRandomBubbleColor() {
+    // Brighter, softer colors for a glossy background effect
     final colors = [
-      Colors.green.shade50,
-      Colors.green.shade100,
-      Colors.teal.shade50,
-      Colors.blueGrey.shade50,
+      Colors.green.shade200,
+      Colors.teal.shade200,
+      Colors.lightBlue.shade100,
+      Colors.lime.shade200,
     ];
     return colors[random.nextInt(colors.length)];
   }
 
   void update(double controllerValue) {
-    // Upward movement
     y -= speedY;
-
-    // Side-to-side sway
     x += sin((y * swayFrequency) + animationOffset) * swayMagnitude;
-
-    // Calculate animation progress for pulsating and fading
-    // A sine wave makes it smoothly go from 0 to 1 and back to 0
     double animationProgress = (sin((controllerValue * pi * 2) + animationOffset) + 1) / 2;
+    // Scale by the actual size (size is the multiplier)
+    size = initialSize * (0.8 + (animationProgress * 0.4));
 
-    // Pulsating size animation
-    size = initialSize * (0.7 + (animationProgress * 0.6)); // Pulsates between 70% and 130% of base size
-
-    // Fading in and out animation based on position on screen
-    if (y < 0.1) { // Fading out at the top
-      opacity = (y / 0.1).clamp(0.0, 1.0) * 0.2;
-    } else if (y > 0.9) { // Fading in at the bottom
-      opacity = ((1.0 - y) / 0.1).clamp(0.0, 1.0) * 0.2;
+    if (y < 0.1) {
+      // Fade out at the top
+      opacity = (y / 0.1).clamp(0.0, 1.0) * 0.3;
+    } else if (y > 0.9) {
+      // Fade in at the bottom
+      opacity = ((1.0 - y) / 0.1).clamp(0.0, 1.0) * 0.3;
     } else {
-      opacity = 0.2; // Max opacity in the middle
+      // Maintain base opacity
+      opacity = 0.3;
     }
-
-    // Reset when it goes off-screen
     if (y < -0.2) {
       _reset();
     }
