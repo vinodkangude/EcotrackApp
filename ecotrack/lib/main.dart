@@ -1,4 +1,5 @@
-import 'package:ecotrack/login_screen.dart';
+import 'package:ecotrack/view/login_screen.dart';
+
 import 'package:flutter/material.dart';
 
 void main() {
@@ -16,6 +17,3 @@ class MainApp extends StatelessWidget {
     );
   }
 }
-
-
-// 1 7 -5 9 -12 15 

@@ -1,12 +1,15 @@
-import 'package:ecotrack/complaint_screen.dart';
-import 'package:ecotrack/mycomplaint_screen.dart';
-import 'package:ecotrack/userdashboard_drawer.dart';
-import 'package:ecotrack/wasteadvisor_screen.dart';
+import 'package:ecotrack/view/complaint_screen.dart';
+import 'package:ecotrack/view/mycomplaint_screen.dart';
+import 'package:ecotrack/view/sellerdashboard_screen.dart';
+import 'package:ecotrack/view/userdashboard_drawer.dart';
+import 'package:ecotrack/view/wasteadvisor_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+
+import 'marketplace.dart';
 
 class UserhomeScreen extends StatefulWidget {
   const UserhomeScreen({super.key});
@@ -117,8 +120,13 @@ class _UserhomeScreenState extends State {
                 return ComplaintScreen();
               } else if (actionTitle == "Waste Advisor") {
                 return WasteDisposalApp();
+              } else if (actionTitle == "Buy Eco Products") {
+                return EcoMarketplaceScreen(); // create this screen separately
+              } else if (actionTitle == "Sell Eco Products") {
+                return SellerDashboard(); // seller panel
+              } else {
+                return ComplaintScreen();
               }
-              return ComplaintScreen();
             },
           ),
         );
@@ -496,6 +504,18 @@ class _UserhomeScreenState extends State {
                     iconColor: const Color(0xFFFF9800),
                     actionTitle: "Waste Advisor",
                     info: "Smart waste management",
+                  ),
+                  makeQuickActionCard(
+                    icon: FontAwesomeIcons.shoppingBag,
+                    iconColor: const Color(0xFF81C784),
+                    actionTitle: "Buy Eco Products",
+                    info: "Explore compost & green items",
+                  ),
+                  makeQuickActionCard(
+                    icon: FontAwesomeIcons.store,
+                    iconColor: const Color(0xFFFFB74D),
+                    actionTitle: "Sell Eco Products",
+                    info: "List your eco-friendly products",
                   ),
                 ],
               ),
