@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:math' as math;
 
 import 'product_details.dart';
+import 'sellerdashboard_screen.dart';
 
 void main() {
   runApp(const EcoMarketplaceApp());
@@ -59,7 +60,8 @@ class EcoMarketplaceScreen extends StatefulWidget {
   State<EcoMarketplaceScreen> createState() => _EcoMarketplaceScreenState();
 }
 
-class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with TickerProviderStateMixin {
+class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
+    with TickerProviderStateMixin {
   late AnimationController _fabController;
   late AnimationController _shimmerController;
   late AnimationController _overlayController;
@@ -79,7 +81,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       storeName: 'EcoFarm India',
       icon: Icons.eco,
       color: Colors.green,
-      imageUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
+      imageUrl:
+          'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Recycled Paper Notebook',
@@ -92,7 +95,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       storeName: 'GreenWrite Supplies',
       icon: Icons.book,
       color: Colors.blue,
-      imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&h=300&fit=crop',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Bamboo Utensils',
@@ -105,7 +109,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       storeName: 'Bamboo Bliss',
       icon: Icons.restaurant,
       color: Colors.brown,
-      imageUrl: 'https://images.unsplash.com/photo-1596040033229-a0b55ee2d2e9?w=400&h=300&fit=crop',
+      imageUrl:
+          'https://images.unsplash.com/photo-1596040033229-a0b55ee2d2e9?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Organic Veggie Seeds Pack',
@@ -118,7 +123,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       storeName: 'Seedling Dreams',
       icon: Icons.local_florist,
       color: Colors.pink,
-      imageUrl: 'https://images.unsplash.com/photo-1592150621744-aca64f48394a?w=400&h=300&fit=crop',
+      imageUrl:
+          'https://images.unsplash.com/photo-1592150621744-aca64f48394a?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Organic Cotton Jute Bag',
@@ -131,7 +137,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       storeName: 'Aura Bags',
       icon: Icons.shopping_bag,
       color: Colors.orange,
-      imageUrl: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=400&h=300&fit=crop',
+      imageUrl:
+          'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=400&h=300&fit=crop',
     ),
     Product(
       title: 'Solar LED Lights',
@@ -144,7 +151,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       storeName: 'SunLight Innovations',
       icon: Icons.light_mode,
       color: Colors.amber,
-      imageUrl: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=400&h=300&fit=crop',
+      imageUrl:
+          'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=400&h=300&fit=crop',
     ),
   ];
 
@@ -194,17 +202,18 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
   void _navigateToDetail(BuildContext context, Product product) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => ProductDetailScreenWithParams(
-          name: product.title,
-          description: product.subtitle, // Using subtitle as description
-          imageUrl: product.imageUrl,
-          basePrice: product.price,
-          oldPrice: product.oldPrice,
-          features: product.features,
-          category: product.category,
-          storeName: product.storeName,
-          rating: product.rating,
-        ),
+        builder:
+            (context) => ProductDetailScreenWithParams(
+              name: product.title,
+              description: product.subtitle, // Using subtitle as description
+              imageUrl: product.imageUrl,
+              basePrice: product.price,
+              oldPrice: product.oldPrice,
+              features: product.features,
+              category: product.category,
+              storeName: product.storeName,
+              rating: product.rating,
+            ),
       ),
     );
   }
@@ -234,7 +243,10 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
         ],
       ),
       floatingActionButton: ScaleTransition(
-        scale: CurvedAnimation(parent: _fabController, curve: Curves.elasticOut),
+        scale: CurvedAnimation(
+          parent: _fabController,
+          curve: Curves.elasticOut,
+        ),
         child: FloatingActionButton(
           onPressed: () {
             _fabController.reverse().then((_) => _fabController.forward());
@@ -267,21 +279,22 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
               position: Tween<Offset>(
                 begin: const Offset(0, 1),
                 end: Offset.zero,
-              ).animate(CurvedAnimation(
-                parent: _overlayController,
-                curve: Curves.easeOutCubic,
-              )),
+              ).animate(
+                CurvedAnimation(
+                  parent: _overlayController,
+                  curve: Curves.easeOutCubic,
+                ),
+              ),
               child: Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      const Color(0xFFF5F9F5),
-                      Colors.green.shade50,
-                    ],
+                    colors: [const Color(0xFFF5F9F5), Colors.green.shade50],
                   ),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
                 ),
                 child: SafeArea(
                   child: Column(
@@ -294,7 +307,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                 ),
               ),
             ),
-        ));
+          ),
+        );
       },
     );
   }
@@ -337,8 +351,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
   }
 
   Widget _buildCategoryFilter() {
-    final categories = ['All', 'Compost', 'Stationery', 'Kitchen', 'Seeds', 'Fashion', 'Garden'];
-    
+    final categories = [
+      'All',
+      'Compost',
+      'Stationery',
+      'Kitchen',
+      'Seeds',
+      'Fashion',
+      'Garden',
+    ];
+
     return Container(
       height: 50,
       margin: const EdgeInsets.only(bottom: 16),
@@ -349,7 +371,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
         itemBuilder: (context, index) {
           final category = categories[index];
           final isSelected = _selectedCategory == category;
-          
+
           return GestureDetector(
             onTap: () {
               setState(() {
@@ -361,18 +383,20 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
               margin: const EdgeInsets.only(right: 12),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
-                gradient: isSelected
-                    ? const LinearGradient(
-                        colors: [Color(0xFF3d7f5f), Color(0xFF2D5F3F)],
-                      )
-                    : null,
+                gradient:
+                    isSelected
+                        ? const LinearGradient(
+                          colors: [Color(0xFF3d7f5f), Color(0xFF2D5F3F)],
+                        )
+                        : null,
                 color: isSelected ? null : Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: isSelected
-                        ? const Color(0xFF2D5F3F).withOpacity(0.3)
-                        : Colors.black.withOpacity(0.05),
+                    color:
+                        isSelected
+                            ? const Color(0xFF2D5F3F).withOpacity(0.3)
+                            : Colors.black.withOpacity(0.05),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -449,10 +473,13 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
               flex: 3,
               child: Stack(
                 children: [
-                  Hero( // Added Hero for animation
+                  Hero(
+                    // Added Hero for animation
                     tag: product.imageUrl,
                     child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(20),
+                      ),
                       child: Image.network(
                         product.imageUrl,
                         width: double.infinity,
@@ -470,7 +497,11 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                               ),
                             ),
                             child: Center(
-                              child: Icon(product.icon, size: 40, color: Colors.white),
+                              child: Icon(
+                                product.icon,
+                                size: 40,
+                                color: Colors.white,
+                              ),
                             ),
                           );
                         },
@@ -492,7 +523,11 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                           ),
                         ],
                       ),
-                      child: Icon(Icons.favorite_border, size: 16, color: product.color),
+                      child: Icon(
+                        Icons.favorite_border,
+                        size: 16,
+                        color: product.color,
+                      ),
                     ),
                   ),
                 ],
@@ -510,10 +545,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [Colors.orange.shade100, Colors.orange.shade200],
+                              colors: [
+                                Colors.orange.shade100,
+                                Colors.orange.shade200,
+                              ],
                             ),
                             borderRadius: BorderRadius.circular(6),
                           ),
@@ -530,9 +571,9 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                         Text(
                           product.subtitle,
                           style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2D5F3F),
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF2D5F3F),
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -545,9 +586,9 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                         Text(
                           '₹${product.price.toStringAsFixed(0)}', // Updated to double
                           style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2D5F3F),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF2D5F3F),
                           ),
                         ),
                         _buildSmallGlossyButton(),
@@ -559,7 +600,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
             ),
           ],
         ),
-    ));
+      ),
+    );
   }
 
   Widget _buildSmallGlossyButton() {
@@ -649,9 +691,10 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
               ],
             ),
             child: ShaderMask(
-              shaderCallback: (bounds) => LinearGradient(
-                colors: [color, color.withOpacity(0.7)],
-              ).createShader(bounds),
+              shaderCallback:
+                  (bounds) => LinearGradient(
+                    colors: [color, color.withOpacity(0.7)],
+                  ).createShader(bounds),
               child: Icon(icon, color: Colors.white),
             ),
           ),
@@ -676,9 +719,10 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Color(0xFF2D5F3F), Color(0xFF1a3d28)],
-                    ).createShader(bounds),
+                    shaderCallback:
+                        (bounds) => const LinearGradient(
+                          colors: [Color(0xFF2D5F3F), Color(0xFF1a3d28)],
+                        ).createShader(bounds),
                     child: const Text(
                       'Eco Marketplace',
                       style: TextStyle(
@@ -691,10 +735,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                   const SizedBox(height: 4),
                   Text(
                     'Buy and Support Eco-Friendly Living',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey.shade600,
-                    ),
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -725,9 +766,15 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                             decoration: InputDecoration(
                               hintText: 'Search eco-products, categories...',
                               hintStyle: TextStyle(color: Colors.grey.shade400),
-                              prefixIcon: Icon(Icons.search, color: Colors.grey.shade400),
+                              prefixIcon: Icon(
+                                Icons.search,
+                                color: Colors.grey.shade400,
+                              ),
                               border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
                             ),
                           ),
                         ),
@@ -781,7 +828,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       storeName: 'EcoFarm India',
       icon: Icons.grass,
       color: Colors.green.shade700,
-      imageUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
+      imageUrl:
+          'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
     );
 
     final featuredProduct2 = Product(
@@ -795,7 +843,8 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       storeName: 'Crafty Co.',
       icon: Icons.yard,
       color: Colors.brown.shade700,
-      imageUrl: 'https://images.unsplash.com/photo-1617576683096-00fc8eecb3af?w=400&h=300&fit=crop',
+      imageUrl:
+          'https://images.unsplash.com/photo-1617576683096-00fc8eecb3af?w=400&h=300&fit=crop',
     );
 
     return Padding(
@@ -817,15 +866,14 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.orange,
-                              Colors.orange.shade700,
-                            ],
+                            colors: [Colors.orange, Colors.orange.shade700],
                           ),
                           borderRadius: BorderRadius.circular(3),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.orange.withOpacity(0.6 * _shimmerController.value),
+                              color: Colors.orange.withOpacity(
+                                0.6 * _shimmerController.value,
+                              ),
                               blurRadius: 8,
                               spreadRadius: 1,
                             ),
@@ -886,16 +934,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
 
   // *UPDATED* to accept onTap callback
   Widget _buildAnimatedProductCard(
-      String tag,
-      String title,
-      String seller,
-      String price,
-      Color color,
-      IconData icon,
-      String imageUrl,
-      int delay, {
-      required VoidCallback onTap,
-      }) {
+    String tag,
+    String title,
+    String seller,
+    String price,
+    Color color,
+    IconData icon,
+    String imageUrl,
+    int delay, {
+    required VoidCallback onTap,
+  }) {
     return TweenAnimationBuilder(
       tween: Tween<double>(begin: 0, end: 1),
       duration: Duration(milliseconds: 800 + delay),
@@ -903,7 +951,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
       builder: (context, double value, child) {
         return Transform.scale(
           scale: value,
-          child: _buildProductCard(tag, title, seller, price, color, icon, imageUrl, onTap),
+          child: _buildProductCard(
+            tag,
+            title,
+            seller,
+            price,
+            color,
+            icon,
+            imageUrl,
+            onTap,
+          ),
         );
       },
     );
@@ -911,14 +968,15 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
 
   // *UPDATED* to be tappable with Hero animation tag
   Widget _buildProductCard(
-      String tag,
-      String title,
-      String seller,
-      String price,
-      Color color,
-      IconData icon,
-      String imageUrl,
-      VoidCallback onTap) {
+    String tag,
+    String title,
+    String seller,
+    String price,
+    Color color,
+    IconData icon,
+    String imageUrl,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -948,10 +1006,13 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
           children: [
             Stack(
               children: [
-                Hero( // Added Hero for animation
+                Hero(
+                  // Added Hero for animation
                   tag: imageUrl,
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
                     child: Image.network(
                       imageUrl,
                       height: 120,
@@ -970,10 +1031,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                                 color.withOpacity(0.9),
                               ],
                             ),
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(16),
+                            ),
                           ),
                           child: Center(
-                            child: Icon(icon, size: 48, color: Colors.white.withOpacity(0.9)),
+                            child: Icon(
+                              icon,
+                              size: 48,
+                              color: Colors.white.withOpacity(0.9),
+                            ),
                           ),
                         );
                       },
@@ -995,7 +1062,9 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                           Colors.transparent,
                         ],
                       ),
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(16),
+                      ),
                     ),
                   ),
                 ),
@@ -1007,10 +1076,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Colors.orange.shade100, Colors.orange.shade200],
+                        colors: [
+                          Colors.orange.shade100,
+                          Colors.orange.shade200,
+                        ],
                       ),
                       borderRadius: BorderRadius.circular(6),
                       boxShadow: [
@@ -1042,10 +1117,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                   const SizedBox(height: 4),
                   Text(
                     seller,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey.shade600,
-                    ),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -1062,12 +1134,13 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                       _buildGlossyButton('Buy Now'),
                     ],
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ));
+    );
   }
 
   Widget _buildGlossyButton(String text) {
@@ -1111,10 +1184,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
               height: 2,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    Colors.white.withOpacity(0.6),
-                    Colors.transparent,
-                  ],
+                  colors: [Colors.white.withOpacity(0.6), Colors.transparent],
                 ),
               ),
             ),
@@ -1144,15 +1214,14 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.green,
-                              Colors.green.shade700,
-                            ],
+                            colors: [Colors.green, Colors.green.shade700],
                           ),
                           borderRadius: BorderRadius.circular(3),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.green.withOpacity(0.6 * (1 - _shimmerController.value)),
+                              color: Colors.green.withOpacity(
+                                0.6 * (1 - _shimmerController.value),
+                              ),
                               blurRadius: 8,
                               spreadRadius: 1,
                             ),
@@ -1176,7 +1245,10 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                 onPressed: _toggleOverlay,
                 child: const Text(
                   'View All',
-                  style: TextStyle(color: Color(0xFF2D5F3F), fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: Color(0xFF2D5F3F),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -1254,10 +1326,13 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
           children: [
             Stack(
               children: [
-                Hero( // Added Hero for animation
+                Hero(
+                  // Added Hero for animation
                   tag: product.imageUrl,
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
                     child: Image.network(
                       product.imageUrl,
                       height: 100,
@@ -1276,10 +1351,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                                 product.color.withOpacity(0.8),
                               ],
                             ),
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(16),
+                            ),
                           ),
                           child: Center(
-                            child: Icon(product.icon, size: 40, color: Colors.white.withOpacity(0.9)),
+                            child: Icon(
+                              product.icon,
+                              size: 40,
+                              color: Colors.white.withOpacity(0.9),
+                            ),
                           ),
                         );
                       },
@@ -1301,7 +1382,9 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                           Colors.transparent,
                         ],
                       ),
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(16),
+                      ),
                     ),
                   ),
                 ),
@@ -1313,10 +1396,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Colors.orange.shade100, Colors.orange.shade200],
+                        colors: [
+                          Colors.orange.shade100,
+                          Colors.orange.shade200,
+                        ],
                       ),
                       borderRadius: BorderRadius.circular(4),
                       boxShadow: [
@@ -1346,61 +1435,66 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'by ${product.storeName}', // Used actual store name
-                  style: TextStyle(
-                    fontSize: 9,
-                    color: Colors.grey.shade600,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '₹${product.price.toStringAsFixed(0)}', // Updated to double
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2D5F3F),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF3d7f5f), Color(0xFF2D5F3F), Color(0xFF1a3d28)],
+                  const SizedBox(height: 4),
+                  Text(
+                    'by ${product.storeName}', // Used actual store name
+                    style: TextStyle(fontSize: 9, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '₹${product.price.toStringAsFixed(0)}', // Updated to double
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF2D5F3F),
                         ),
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF2D5F3F).withOpacity(0.5),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFF3d7f5f),
+                              Color(0xFF2D5F3F),
+                              Color(0xFF1a3d28),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: const Text(
-                        'Buy Now',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
+                          borderRadius: BorderRadius.circular(6),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF2D5F3F).withOpacity(0.5),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Text(
+                          'Buy Now',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-     ) );
+    );
   }
 
   Widget _buildSellProducts() {
@@ -1413,112 +1507,140 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
           scale: value,
           child: Opacity(
             opacity: value,
-            child: Container(
-              margin: const EdgeInsets.all(20),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.orange.shade50,
-                    Colors.orange.shade100,
-                    Colors.orange.shade50,
+            child: GestureDetector(
+              onTap: () {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (context) {
+                      return const SellerDashboard();
+                    },
+                  ),
+                  (route) => true,
+                );
+              },
+              child: Container(
+                margin: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.orange.shade50,
+                      Colors.orange.shade100,
+                      Colors.orange.shade50,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.orange.shade300, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.orange.withOpacity(0.3),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                    BoxShadow(
+                      color: Colors.white.withOpacity(0.8),
+                      blurRadius: 12,
+                      offset: const Offset(-4, -4),
+                    ),
                   ],
                 ),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.orange.shade300, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.orange.withOpacity(0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                  BoxShadow(
-                    color: Colors.white.withOpacity(0.8),
-                    blurRadius: 12,
-                    offset: const Offset(-4, -4),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Colors.orange.shade200, Colors.orange.shade300],
-                      ),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.orange.withOpacity(0.4),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.orange.shade200,
+                            Colors.orange.shade300,
+                          ],
                         ),
-                      ],
-                    ),
-                    child: const Icon(Icons.storefront, size: 40, color: Colors.white),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Sell Your Eco Products',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2D5F3F),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Reach out to eco-conscious buyers',
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.orange.shade400,
-                          Colors.orange.shade600,
-                          Colors.orange.shade700,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.orange.withOpacity(0.4),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.orange.withOpacity(0.5),
-                          blurRadius: 15,
-                          offset: const Offset(0, 6),
-                        ),
-                        const BoxShadow(
-                          color: Colors.white24,
-                          blurRadius: 6,
-                          offset: Offset(-2, -2),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                        shadowColor: Colors.transparent,
-                      ),
-                      child: const Text(
-                        'Upload Your Eco Product',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      child: const Icon(
+                        Icons.storefront,
+                        size: 40,
+                        color: Colors.white,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Sell Your Eco Products',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF2D5F3F),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Reach out to eco-conscious buyers',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.orange.shade400,
+                            Colors.orange.shade600,
+                            Colors.orange.shade700,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.orange.withOpacity(0.5),
+                            blurRadius: 15,
+                            offset: const Offset(0, 6),
+                          ),
+                          const BoxShadow(
+                            color: Colors.white24,
+                            blurRadius: 6,
+                            offset: Offset(-2, -2),
+                          ),
+                        ],
+                      ),
+                      child: ElevatedButton(
+                        onPressed: () {},
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                          shadowColor: Colors.transparent,
+                        ),
+                        child: const Text(
+                          'Upload Your Eco Product',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1543,7 +1665,11 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF3d7f5f), Color(0xFF2D5F3F), Color(0xFF1a3d28)],
+                  colors: [
+                    Color(0xFF3d7f5f),
+                    Color(0xFF2D5F3F),
+                    Color(0xFF1a3d28),
+                  ],
                 ),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
@@ -1588,7 +1714,10 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                         const SizedBox(width: 8),
                         const Text(
                           'Support Local Sellers - Shop Green!',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -1606,14 +1735,17 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen> with Ticker
                             Colors.transparent,
                           ],
                         ),
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(12),
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-         ) );
+          ),
+        );
       },
     );
   }

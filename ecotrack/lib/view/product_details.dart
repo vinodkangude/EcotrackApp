@@ -73,36 +73,34 @@ class _ProductDetailScreenWithParamsState
     Navigator.of(context).push(
       PageRouteBuilder(
         opaque: false,
-        pageBuilder: (_, __, ___) => Scaffold(
-          backgroundColor: Colors.black.withOpacity(0.9),
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            iconTheme: const IconThemeData(color: Colors.white),
-            leading: const SizedBox.shrink(),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.close, color: Colors.white),
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            ],
-          ),
-          body: Center(
-            child: Hero(
-              tag: widget.imageUrl,
-              child: InteractiveViewer(
-                panEnabled: true,
-                boundaryMargin: const EdgeInsets.all(20),
-                minScale: 0.8,
-                maxScale: 4.0,
-                child: Image.network(
-                  widget.imageUrl,
-                  fit: BoxFit.contain,
+        pageBuilder:
+            (_, __, ___) => Scaffold(
+              backgroundColor: Colors.black.withOpacity(0.9),
+              appBar: AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                iconTheme: const IconThemeData(color: Colors.white),
+                leading: const SizedBox.shrink(),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              body: Center(
+                child: Hero(
+                  tag: widget.imageUrl,
+                  child: InteractiveViewer(
+                    panEnabled: true,
+                    boundaryMargin: const EdgeInsets.all(20),
+                    minScale: 0.8,
+                    maxScale: 4.0,
+                    child: Image.network(widget.imageUrl, fit: BoxFit.contain),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -131,10 +129,11 @@ class _ProductDetailScreenWithParamsState
         title: Text(
           widget.name,
           style: const TextStyle(
-              color: Colors.black87,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5),
+            color: Colors.black87,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
         ),
         centerTitle: true,
         actions: [
@@ -152,9 +151,9 @@ class _ProductDetailScreenWithParamsState
             child: Column(
               children: [
                 SizedBox(
-                    height: kToolbarHeight +
-                        MediaQuery.of(context).padding.top +
-                        20),
+                  height:
+                      kToolbarHeight + MediaQuery.of(context).padding.top + 20,
+                ),
                 _buildGlassyCard(
                   padding: const EdgeInsets.all(16.0),
                   child: Stack(
@@ -162,8 +161,9 @@ class _ProductDetailScreenWithParamsState
                       Hero(
                         tag: widget.imageUrl,
                         child: ClipRRect(
-                          borderRadius:
-                              BorderRadius.circular(20.0), // More rounded corners
+                          borderRadius: BorderRadius.circular(
+                            20.0,
+                          ), // More rounded corners
                           child: Image.network(
                             widget.imageUrl,
                             height: 280, // Slightly taller image area
@@ -177,7 +177,8 @@ class _ProductDetailScreenWithParamsState
                                 color: Colors.grey.shade200,
                                 alignment: Alignment.center,
                                 child: CircularProgressIndicator(
-                                    color: Colors.green),
+                                  color: Colors.green,
+                                ),
                               );
                             },
                           ),
@@ -194,23 +195,28 @@ class _ProductDetailScreenWithParamsState
                         child: GestureDetector(
                           onTap: () => _showProductImageFullScreen(context),
                           child: ClipRRect(
-                            borderRadius:
-                                BorderRadius.circular(15), // Bigger radius
+                            borderRadius: BorderRadius.circular(
+                              15,
+                            ), // Bigger radius
                             child: BackdropFilter(
                               filter: ImageFilter.blur(
-                                  sigmaX: 10,
-                                  sigmaY: 10), // Stronger blur for control
+                                sigmaX: 10,
+                                sigmaY: 10,
+                              ), // Stronger blur for control
                               child: Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withOpacity(0.3),
                                   borderRadius: BorderRadius.circular(15),
                                   border: Border.all(
-                                      color: Colors.white.withOpacity(0.5)),
+                                    color: Colors.white.withOpacity(0.5),
+                                  ),
                                 ),
-                                child: const Icon(Icons.fullscreen,
-                                    color: Colors.white,
-                                    size: 28), // Larger icon
+                                child: const Icon(
+                                  Icons.fullscreen,
+                                  color: Colors.white,
+                                  size: 28,
+                                ), // Larger icon
                               ),
                             ),
                           ),
@@ -224,11 +230,14 @@ class _ProductDetailScreenWithParamsState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.name,
-                          style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.black87)),
+                      Text(
+                        widget.name,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.black87,
+                        ),
+                      ),
                       const SizedBox(height: 10),
                       _buildStoreAndPriceRow(),
                       const SizedBox(height: 16),
@@ -237,18 +246,24 @@ class _ProductDetailScreenWithParamsState
                       Text(
                         'Key Features',
                         style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green.shade700),
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green.shade700,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 10.0, // Increased spacing
                         runSpacing: 10.0,
-                        children: widget.features
-                            .map((f) => _buildFeatureChip(
-                                Icons.check_circle_outline, f))
-                            .toList(),
+                        children:
+                            widget.features
+                                .map(
+                                  (f) => _buildFeatureChip(
+                                    Icons.check_circle_outline,
+                                    f,
+                                  ),
+                                )
+                                .toList(),
                       ),
                     ],
                   ),
@@ -258,17 +273,23 @@ class _ProductDetailScreenWithParamsState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Product Description',
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87)),
+                      const Text(
+                        'Product Description',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
                       const SizedBox(height: 12),
-                      Text(widget.description,
-                          style: TextStyle(
-                              fontSize: 15, // Slightly larger text
-                              color: Colors.grey.shade800,
-                              height: 1.6)),
+                      Text(
+                        widget.description,
+                        style: TextStyle(
+                          fontSize: 15, // Slightly larger text
+                          color: Colors.grey.shade800,
+                          height: 1.6,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -295,8 +316,10 @@ class _ProductDetailScreenWithParamsState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Quantity',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text(
+                'Quantity',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
               Row(
                 children: [
                   _buildQuantityButton(Icons.remove, _decrementQuantity),
@@ -304,18 +327,19 @@ class _ProductDetailScreenWithParamsState
                     width: 40,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
-                      transitionBuilder: (child, animation) =>
-                          ScaleTransition(
-                        scale: animation,
-                        child: child,
+                      transitionBuilder:
+                          (child, animation) =>
+                              ScaleTransition(scale: animation, child: child),
+                      child: Text(
+                        '$_quantity',
+                        key: ValueKey<int>(_quantity),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
-                      child: Text('$_quantity',
-                          key: ValueKey<int>(_quantity),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87)),
                     ),
                   ),
                   _buildQuantityButton(Icons.add, _incrementQuantity),
@@ -324,25 +348,32 @@ class _ProductDetailScreenWithParamsState
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text('Total Price',
-                      style: TextStyle(fontSize: 14, color: Colors.grey)),
+                  const Text(
+                    'Total Price',
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                                begin: const Offset(0, 0.5), end: Offset.zero)
-                            .animate(animation),
-                        child: child,
+                    transitionBuilder:
+                        (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.5),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
+                          ),
+                        ),
+                    child: Text(
+                      '₹${_totalPrice.toStringAsFixed(0)}',
+                      key: ValueKey<double>(_totalPrice),
+                      style: TextStyle(
+                        fontSize: 26, // Highlighted price
+                        fontWeight: FontWeight.w900,
+                        color: Colors.green.shade600,
                       ),
                     ),
-                    child: Text('₹${_totalPrice.toStringAsFixed(0)}',
-                        key: ValueKey<double>(_totalPrice),
-                        style: TextStyle(
-                            fontSize: 26, // Highlighted price
-                            fontWeight: FontWeight.w900,
-                            color: Colors.green.shade600)),
                   ),
                 ],
               ),
@@ -381,7 +412,8 @@ class _ProductDetailScreenWithParamsState
 
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                            builder: (context) => const CartScreen()),
+                          builder: (context) => const CartScreen(),
+                        ),
                       );
 
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -392,20 +424,28 @@ class _ProductDetailScreenWithParamsState
                         ),
                       );
                     },
-                    icon: const Icon(Icons.shopping_cart_outlined,
-                        color: Color(0xFF4CAF50), size: 24),
-                    label: const Text('Add to Cart',
-                        style: TextStyle(
-                            fontSize: 16,
-                            color: Color(0xFF4CAF50),
-                            fontWeight: FontWeight.w700)),
+                    icon: const Icon(
+                      Icons.shopping_cart_outlined,
+                      color: Color(0xFF4CAF50),
+                      size: 24,
+                    ),
+                    label: const Text(
+                      'Add to Cart',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Color(0xFF4CAF50),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(
-                          color: const Color(0xFF4CAF50).withOpacity(0.6),
-                          width: 1.5),
+                        color: const Color(0xFF4CAF50).withOpacity(0.6),
+                        width: 1.5,
+                      ),
                       minimumSize: const Size(double.infinity, 55),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15)),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
                       elevation: 0, // Removed elevation for glossy outline look
                       backgroundColor: Colors.white.withOpacity(0.8),
                       foregroundColor: Colors.green.shade600,
@@ -421,43 +461,54 @@ class _ProductDetailScreenWithParamsState
                     borderRadius: BorderRadius.circular(15),
                     boxShadow: [
                       BoxShadow(
-                          color: const Color(0xFF689F38).withOpacity(0.7),
-                          blurRadius: 15,
-                          offset: const Offset(0, 8))
+                        color: const Color(0xFF689F38).withOpacity(0.7),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
+                      ),
                     ],
                     gradient: const LinearGradient(
-                        colors: [Color(0xFF8BC34A), Color(0xFF689F38)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight),
+                      colors: [Color(0xFF8BC34A), Color(0xFF689F38)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
                   ),
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (context) => DeliveryAddressScreen(
-                            productName: widget.name,
-                            productImage: widget.imageUrl,
-                            totalPrice: _totalPrice,
-                            quantity: _quantity,
-                            basePrice: widget.basePrice,
-                          ),
+                          builder:
+                              (context) => DeliveryAddressScreen(
+                                productName: widget.name,
+                                productImage: widget.imageUrl,
+                                totalPrice: _totalPrice,
+                                quantity: _quantity,
+                                basePrice: widget.basePrice,
+                              ),
                         ),
                       );
                     },
-                    icon: const Icon(Icons.check_circle_outline,
-                        color: Colors.white, size: 24),
-                    label: const Text('Buy Now',
-                        style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700)),
+                    icon: const Icon(
+                      Icons.check_circle_outline,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    label: const Text(
+                      'Buy Now',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        minimumSize: const Size(double.infinity, 55),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15)),
-                        padding: EdgeInsets.zero),
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      minimumSize: const Size(double.infinity, 55),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      padding: EdgeInsets.zero,
+                    ),
                   ),
                 ),
               ),
@@ -468,12 +519,16 @@ class _ProductDetailScreenWithParamsState
     );
   }
 
-  Widget _buildGlassyCard({required Widget child, EdgeInsetsGeometry? padding}) {
+  Widget _buildGlassyCard({
+    required Widget child,
+    EdgeInsetsGeometry? padding,
+  }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: ClipRRect(
-        borderRadius:
-            BorderRadius.circular(20), // Slightly larger for a softer look
+        borderRadius: BorderRadius.circular(
+          20,
+        ), // Slightly larger for a softer look
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), // Stronger blur
           child: Container(
@@ -482,8 +537,10 @@ class _ProductDetailScreenWithParamsState
               color: Colors.white.withOpacity(0.4), // More transparency
               borderRadius: BorderRadius.circular(20),
               // Glossy border effect
-              border:
-                  Border.all(color: Colors.white.withOpacity(0.8), width: 1.5),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.8),
+                width: 1.5,
+              ),
               boxShadow: [
                 // Only using outer shadows since the inset package is removed.
                 const BoxShadow(
@@ -510,15 +567,21 @@ class _ProductDetailScreenWithParamsState
   Widget _buildCategoryChip(String category) {
     return Container(
       padding: const EdgeInsets.symmetric(
-          horizontal: 14, vertical: 8), // Larger chip
+        horizontal: 14,
+        vertical: 8,
+      ), // Larger chip
       decoration: BoxDecoration(
         color: Colors.green.shade50.withOpacity(0.9), // More opaque
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.green.shade200, width: 1),
       ),
-      child: Text(category,
-          style: TextStyle(
-              color: Colors.green.shade900, fontWeight: FontWeight.bold)),
+      child: Text(
+        category,
+        style: TextStyle(
+          color: Colors.green.shade900,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
     );
   }
 
@@ -536,24 +599,29 @@ class _ProductDetailScreenWithParamsState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.storeName,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                      color: Colors.black87)),
+              Text(
+                widget.storeName,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                  color: Colors.black87,
+                ),
+              ),
               Row(
                 children: [
                   ...List.generate(
-                      5,
-                      (i) => Icon(
-                          i < widget.rating.floor()
-                              ? Icons.star
-                              : Icons.star_half,
-                          color: Colors.amber,
-                          size: 18)).toList(),
+                    5,
+                    (i) => Icon(
+                      i < widget.rating.floor() ? Icons.star : Icons.star_half,
+                      color: Colors.amber,
+                      size: 18,
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  Text('(${widget.rating.toStringAsFixed(1)})',
-                      style: const TextStyle(fontSize: 14, color: Colors.grey)),
+                  Text(
+                    '(${widget.rating.toStringAsFixed(1)})',
+                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
                 ],
               ),
             ],
@@ -562,17 +630,23 @@ class _ProductDetailScreenWithParamsState
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text('₹${widget.oldPrice.toStringAsFixed(0)}',
-                style: const TextStyle(
-                    fontSize: 16,
-                    color: Colors.redAccent, // Red for better contrast/sales feel
-                    decoration: TextDecoration.lineThrough,
-                    fontWeight: FontWeight.w500)),
-            Text('₹${widget.basePrice.toStringAsFixed(0)}',
-                style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.green.shade600)),
+            Text(
+              '₹${widget.oldPrice.toStringAsFixed(0)}',
+              style: const TextStyle(
+                fontSize: 16,
+                color: Colors.redAccent, // Red for better contrast/sales feel
+                decoration: TextDecoration.lineThrough,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            Text(
+              '₹${widget.basePrice.toStringAsFixed(0)}',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: Colors.green.shade600,
+              ),
+            ),
           ],
         ),
       ],
@@ -582,19 +656,26 @@ class _ProductDetailScreenWithParamsState
   Widget _buildFeatureChip(IconData icon, String text) {
     return Container(
       padding: const EdgeInsets.symmetric(
-          horizontal: 16, vertical: 10), // Larger padding
+        horizontal: 16,
+        vertical: 10,
+      ), // Larger padding
       decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.8),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: Colors.green.shade100, width: 1)),
+        color: Colors.white.withOpacity(0.8),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: Colors.green.shade100, width: 1),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 20, color: Colors.green.shade700),
           const SizedBox(width: 8),
-          Text(text,
-              style: TextStyle(
-                  color: Colors.green.shade800, fontWeight: FontWeight.w600)),
+          Text(
+            text,
+            style: TextStyle(
+              color: Colors.green.shade800,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );
@@ -615,10 +696,14 @@ class _ProductDetailScreenWithParamsState
               color: Colors.black.withOpacity(0.05),
               blurRadius: 5,
               offset: const Offset(0, 3),
-            )
+            ),
           ],
         ),
-        child: Icon(icon, color: Colors.green.shade700, size: 22), // Larger icon
+        child: Icon(
+          icon,
+          color: Colors.green.shade700,
+          size: 22,
+        ), // Larger icon
       ),
     );
   }
@@ -635,7 +720,8 @@ class AnimatedWavyGradientBackground extends StatefulWidget {
 }
 
 class _AnimatedWavyGradientBackgroundState
-    extends State<AnimatedWavyGradientBackground> with SingleTickerProviderStateMixin {
+    extends State<AnimatedWavyGradientBackground>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<Alignment> _topAlignmentAnimation;
   late Animation<Alignment> _bottomAlignmentAnimation;
@@ -651,38 +737,62 @@ class _AnimatedWavyGradientBackgroundState
     // Creates a smooth, infinite loop motion for gradient points
     _topAlignmentAnimation = TweenSequence<Alignment>([
       TweenSequenceItem(
-        tween: Tween<Alignment>(begin: Alignment.topLeft, end: Alignment.topRight),
+        tween: Tween<Alignment>(
+          begin: Alignment.topLeft,
+          end: Alignment.topRight,
+        ),
         weight: 1,
       ),
       TweenSequenceItem(
-        tween: Tween<Alignment>(begin: Alignment.topRight, end: Alignment.bottomRight),
+        tween: Tween<Alignment>(
+          begin: Alignment.topRight,
+          end: Alignment.bottomRight,
+        ),
         weight: 1,
       ),
       TweenSequenceItem(
-        tween: Tween<Alignment>(begin: Alignment.bottomRight, end: Alignment.bottomLeft),
+        tween: Tween<Alignment>(
+          begin: Alignment.bottomRight,
+          end: Alignment.bottomLeft,
+        ),
         weight: 1,
       ),
       TweenSequenceItem(
-        tween: Tween<Alignment>(begin: Alignment.bottomLeft, end: Alignment.topLeft),
+        tween: Tween<Alignment>(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topLeft,
+        ),
         weight: 1,
       ),
     ]).animate(_controller);
 
     _bottomAlignmentAnimation = TweenSequence<Alignment>([
       TweenSequenceItem(
-        tween: Tween<Alignment>(begin: Alignment.bottomRight, end: Alignment.bottomLeft),
+        tween: Tween<Alignment>(
+          begin: Alignment.bottomRight,
+          end: Alignment.bottomLeft,
+        ),
         weight: 1,
       ),
       TweenSequenceItem(
-        tween: Tween<Alignment>(begin: Alignment.bottomLeft, end: Alignment.topLeft),
+        tween: Tween<Alignment>(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topLeft,
+        ),
         weight: 1,
       ),
       TweenSequenceItem(
-        tween: Tween<Alignment>(begin: Alignment.topLeft, end: Alignment.topRight),
+        tween: Tween<Alignment>(
+          begin: Alignment.topLeft,
+          end: Alignment.topRight,
+        ),
         weight: 1,
       ),
       TweenSequenceItem(
-        tween: Tween<Alignment>(begin: Alignment.topRight, end: Alignment.bottomRight),
+        tween: Tween<Alignment>(
+          begin: Alignment.topRight,
+          end: Alignment.bottomRight,
+        ),
         weight: 1,
       ),
     ]).animate(_controller);

@@ -5,7 +5,7 @@ void main() {
 }
 
 class WasteDisposalApp extends StatelessWidget {
-  const WasteDisposalApp({Key? key}) : super(key: key);
+  const WasteDisposalApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +23,7 @@ class WasteDisposalApp extends StatelessWidget {
 }
 
 class WasteDisposalHome extends StatefulWidget {
-  const WasteDisposalHome({Key? key}) : super(key: key);
+  const WasteDisposalHome({super.key});
 
   @override
   State<WasteDisposalHome> createState() => _WasteDisposalHomeState();

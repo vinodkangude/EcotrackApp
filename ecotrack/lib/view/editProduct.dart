@@ -1,121 +1,5 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  // Use the global product data list
-  runApp(const MyApp());
-}
-
-// Global list of products for easy access in navigation/alerts
-final List<Product> _allProductsData = [
-  Product(
-    name: 'Organic Compost',
-    image: '🌱',
-    price: 150,
-    status: 'In Stock',
-    stock: 25,
-    category: 'Compost',
-  ),
-  Product(
-    name: 'Bio Fertilizer Liquid',
-    image: '🌿',
-    price: 299,
-    status: 'Low Stock', 
-    stock: 3,
-    category: 'Bio Fertilizer',
-  ),
-  Product(
-    name: 'Recycled Planters',
-    image: '🪴',
-    price: 450,
-    status: 'In Stock',
-    stock: 15,
-    category: 'Recycled Item',
-  ),
-  Product(
-    name: 'Bamboo Toothbrush',
-    image: '🎋',
-    price: 199,
-    status: 'Out of Stock',
-    stock: 0,
-    category: 'Eco-Friendly Product',
-  ),
-  Product(
-    name: 'Organic Vegetable Seeds',
-    image: '🌾',
-    price: 89,
-    status: 'Low Stock', 
-    stock: 1,
-    category: 'Eco-Friendly Product',
-  ),
-  Product(
-    name: 'Reusable Water Bottle',
-    image: '💧',
-    price: 399,
-    status: 'In Stock',
-    stock: 20,
-    category: 'Eco-Friendly Product',
-  ),
-  Product(
-    name: 'Solar Garden Lights',
-    image: '☀️',
-    price: 599,
-    status: 'In Stock',
-    stock: 12,
-    category: 'Solar Product',
-  ),
-  Product(
-    name: 'Organic Cotton Bags',
-    image: '👜',
-    price: 249,
-    status: 'Low Stock', 
-    stock: 4,
-    category: 'Recycled Item',
-  ),
-  Product(
-    name: 'Biodegradable Plates',
-    image: '🍽️',
-    price: 179,
-    status: 'Out of Stock',
-    stock: 0,
-    category: 'Eco-Friendly Product',
-  ),
-  Product(
-    name: 'Natural Soap Bars',
-    image: '🧼',
-    price: 129,
-    status: 'In Stock',
-    stock: 30,
-    category: 'Eco-Friendly Product',
-  ),
-  Product(
-    name: 'Jute Plant Holders',
-    image: '🌸',
-    price: 349,
-    status: 'Low Stock', 
-    stock: 2,
-    category: 'Recycled Item',
-  ),
-];
-
-class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'My Products',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        scaffoldBackgroundColor: const Color(0xFFE8F5E9),
-      ),
-      home: ProductsScreen(
-        allProducts: _allProductsData,
-      ),
-    );
-  }
-}
-
 class Product {
   final String name;
   final String image;
@@ -155,42 +39,43 @@ class AlertsScreen extends StatelessWidget {
         backgroundColor: Colors.red.shade100,
       ),
       backgroundColor: const Color(0xFFE8F5E9),
-      body: lowStockProducts.isEmpty
-          ? const Center(
-              child: Text(
-                'No low stock alerts currently.',
-                style: TextStyle(fontSize: 18, color: Colors.green),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (highlightedProduct != null)
-                  _buildHighlightedCard(highlightedProduct!),
-                if (highlightedProduct != null)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'All Low Stock Items:',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+      body:
+          lowStockProducts.isEmpty
+              ? const Center(
+                child: Text(
+                  'No low stock alerts currently.',
+                  style: TextStyle(fontSize: 18, color: Colors.green),
+                ),
+              )
+              : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (highlightedProduct != null)
+                    _buildHighlightedCard(highlightedProduct!),
+                  if (highlightedProduct != null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Text(
+                        'All Low Stock Items:',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
                     ),
-                  ),
-                ...lowStockProducts.map((product) {
-                  // Only show if it's not the highlighted one, or if there is no highlighted one
-                  if (product.name != highlightedProduct?.name) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildAlertProductCard(product, context),
-                    );
-                  }
-                  return const SizedBox.shrink(); // Hide the duplicate
-                }).toList(),
-              ],
-            ),
+                  ...lowStockProducts.map((product) {
+                    // Only show if it's not the highlighted one, or if there is no highlighted one
+                    if (product.name != highlightedProduct?.name) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildAlertProductCard(product, context),
+                      );
+                    }
+                    return const SizedBox.shrink(); // Hide the duplicate
+                  }).toList(),
+                ],
+              ),
     );
   }
 
@@ -244,10 +129,7 @@ class AlertsScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(
-            product.image,
-            style: const TextStyle(fontSize: 28),
-          ),
+          Text(product.image, style: const TextStyle(fontSize: 28)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -292,7 +174,7 @@ class _ProductsScreenState extends State<ProductsScreen>
   String _searchQuery = '';
   int _selectedIndex = 1; // Start on Products tab
   // NEW: State to track the low stock count the user last saw
-  int _lastViewedLowStockCount = 0; 
+  int _lastViewedLowStockCount = 0;
 
   late AnimationController _fabController;
   late Animation<double> _fabAnimation;
@@ -308,9 +190,10 @@ class _ProductsScreenState extends State<ProductsScreen>
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    _fabAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _fabController, curve: Curves.easeInOut),
-    );
+    _fabAnimation = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _fabController, curve: Curves.easeInOut));
     _fabController.forward();
 
     // Floating animation for FAB
@@ -321,10 +204,9 @@ class _ProductsScreenState extends State<ProductsScreen>
     _floatAnimation = Tween<Offset>(
       begin: const Offset(0, 0),
       end: const Offset(0, -0.1),
-    ).animate(CurvedAnimation(
-      parent: _floatController,
-      curve: Curves.easeInOut,
-    ));
+    ).animate(
+      CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
+    );
   }
 
   @override
@@ -339,25 +221,33 @@ class _ProductsScreenState extends State<ProductsScreen>
     List<Product> products = _allProducts;
 
     if (_searchQuery.isNotEmpty) {
-      products = products
-          .where((p) =>
-              p.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-              p.category.toLowerCase().contains(_searchQuery.toLowerCase()))
-          .toList();
+      products =
+          products
+              .where(
+                (p) =>
+                    p.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+                    p.category.toLowerCase().contains(
+                      _searchQuery.toLowerCase(),
+                    ),
+              )
+              .toList();
     }
 
     if (_selectedFilter == 'In Stock') {
-      products = products
-          .where((p) => p.status == 'In Stock' && p.stock > 5)
-          .toList();
+      products =
+          products.where((p) => p.status == 'In Stock' && p.stock > 5).toList();
     } else if (_selectedFilter == 'Low Stock') {
-      products = products
-          .where((p) => p.status == 'Low Stock' || (p.stock > 0 && p.stock <= 5))
-          .toList();
+      products =
+          products
+              .where(
+                (p) => p.status == 'Low Stock' || (p.stock > 0 && p.stock <= 5),
+              )
+              .toList();
     } else if (_selectedFilter == 'Out of Stock') {
-      products = products
-          .where((p) => p.status == 'Out of Stock' || p.stock == 0)
-          .toList();
+      products =
+          products
+              .where((p) => p.status == 'Out of Stock' || p.stock == 0)
+              .toList();
     }
 
     return products;
@@ -365,17 +255,22 @@ class _ProductsScreenState extends State<ProductsScreen>
 
   int get _totalProducts => _allProducts.length;
   // This getter calculates the CURRENT number of low stock items
-  int get _lowStockCount => _allProducts
-      .where((p) => p.status == 'Low Stock' || (p.stock > 0 && p.stock <= 5))
-      .length;
-      
+  int get _lowStockCount =>
+      _allProducts
+          .where(
+            (p) => p.status == 'Low Stock' || (p.stock > 0 && p.stock <= 5),
+          )
+          .length;
+
   int get _outOfStockCount =>
       _allProducts.where((p) => p.status == 'Out of Stock').length;
-  
-  List<Product> get _lowStockItems => _allProducts
-      .where((p) => p.status == 'Low Stock' || (p.stock > 0 && p.stock <= 5))
-      .toList();
 
+  List<Product> get _lowStockItems =>
+      _allProducts
+          .where(
+            (p) => p.status == 'Low Stock' || (p.stock > 0 && p.stock <= 5),
+          )
+          .toList();
 
   // UPDATED: Manages the last viewed count for the badge logic
   void _onItemTapped(int index) {
@@ -386,25 +281,27 @@ class _ProductsScreenState extends State<ProductsScreen>
 
     // 2. Handle navigation for the Alerts tab (index 3)
     if (index == 3) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => AlertsScreen(
-            lowStockProducts: _lowStockItems,
-          ),
-        ),
-      ).then((_) {
-        // 3. IMPORTANT: When the user returns from AlertsScreen, 
-        // update the last viewed count to the CURRENT total.
-        setState(() {
-          _lastViewedLowStockCount = _lowStockCount;
-          _selectedIndex = 1; // Reset to Products tab
-        });
-      });
-    } else if (index == 1) { // Products tab
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder:
+                  (context) => AlertsScreen(lowStockProducts: _lowStockItems),
+            ),
+          )
+          .then((_) {
+            // 3. IMPORTANT: When the user returns from AlertsScreen,
+            // update the last viewed count to the CURRENT total.
+            setState(() {
+              _lastViewedLowStockCount = _lowStockCount;
+              _selectedIndex = 1; // Reset to Products tab
+            });
+          });
+    } else if (index == 1) {
+      // Products tab
       _selectedFilter = 'All Products';
       _searchQuery = '';
       _searchController.clear();
-    }  
+    }
   }
 
   @override
@@ -432,7 +329,7 @@ class _ProductsScreenState extends State<ProductsScreen>
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNavigationBar(),
+      //bottomNavigationBar: _buildBottomNavigationBar(),
     );
   }
 
@@ -453,7 +350,9 @@ class _ProductsScreenState extends State<ProductsScreen>
             children: [
               IconButton(
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
               ),
               const Expanded(
                 child: Column(
@@ -469,18 +368,12 @@ class _ProductsScreenState extends State<ProductsScreen>
                     ),
                     Text(
                       'Manage your eco-friendly products',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.green,
-                      ),
+                      style: TextStyle(fontSize: 14, color: Colors.green),
                     ),
                   ],
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.grid_view),
-                onPressed: () {},
-              ),
+              IconButton(icon: const Icon(Icons.grid_view), onPressed: () {}),
               Container(
                 decoration: BoxDecoration(
                   color: Colors.green.shade600,
@@ -535,7 +428,12 @@ class _ProductsScreenState extends State<ProductsScreen>
     );
   }
 
-  Widget _buildStatCard(String value, String label, Color color, IconData icon) {
+  Widget _buildStatCard(
+    String value,
+    String label,
+    Color color,
+    IconData icon,
+  ) {
     return Expanded(
       child: TweenAnimationBuilder(
         duration: const Duration(milliseconds: 800),
@@ -601,7 +499,7 @@ class _ProductsScreenState extends State<ProductsScreen>
             const SizedBox(width: 8),
             _buildFilterChip('Low Stock', Colors.orange.shade600),
             const SizedBox(width: 8),
-            _buildFilterChip('Out of Stock', Colors.red.shade600), 
+            _buildFilterChip('Out of Stock', Colors.red.shade600),
           ],
         ),
       ),
@@ -620,15 +518,16 @@ class _ProductsScreenState extends State<ProductsScreen>
           decoration: BoxDecoration(
             color: isSelected ? color : Colors.white,
             borderRadius: BorderRadius.circular(20),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: color.withOpacity(0.4),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : [],
+            boxShadow:
+                isSelected
+                    ? [
+                      BoxShadow(
+                        color: color.withOpacity(0.4),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                    : [],
             border: Border.all(
               color: isSelected ? color : Colors.grey.shade300,
               width: 1,
@@ -746,10 +645,12 @@ class _ProductsScreenState extends State<ProductsScreen>
             if (product.status == 'Low Stock') {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (context) => AlertsScreen(
-                    lowStockProducts: _lowStockItems,
-                    highlightedProduct: product, // Highlight the tapped product
-                  ),
+                  builder:
+                      (context) => AlertsScreen(
+                        lowStockProducts: _lowStockItems,
+                        highlightedProduct:
+                            product, // Highlight the tapped product
+                      ),
                 ),
               );
             }
@@ -766,10 +667,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                     height: 70,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [
-                          Colors.green.shade100,
-                          Colors.green.shade200,
-                        ],
+                        colors: [Colors.green.shade100, Colors.green.shade200],
                       ),
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
@@ -813,7 +711,10 @@ class _ProductsScreenState extends State<ProductsScreen>
                           ),
                           const SizedBox(width: 8),
                           IconButton(
-                            icon: Icon(Icons.delete, color: Colors.red.shade600),
+                            icon: Icon(
+                              Icons.delete,
+                              color: Colors.red.shade600,
+                            ),
                             onPressed: () {},
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
@@ -907,10 +808,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                 children: [
                   const Text(
                     'Search Products',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
                   TextField(
@@ -943,7 +841,9 @@ class _ProductsScreenState extends State<ProductsScreen>
                       ),
                       ElevatedButton(
                         onPressed: () {
-                          setState(() {}); // Rebuilds product list with latest _searchQuery
+                          setState(
+                            () {},
+                          ); // Rebuilds product list with latest _searchQuery
                           Navigator.pop(context);
                         },
                         style: ElevatedButton.styleFrom(
@@ -967,10 +867,9 @@ class _ProductsScreenState extends State<ProductsScreen>
           position: Tween<Offset>(
             begin: const Offset(0, -1),
             end: Offset.zero,
-          ).animate(CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          )),
+          ).animate(
+            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+          ),
           child: child,
         );
       },
@@ -978,7 +877,7 @@ class _ProductsScreenState extends State<ProductsScreen>
   }
 
   Widget _buildBottomNavigationBar() {
-    // CONDITION: Badge is visible if the CURRENT low stock count is GREATER than 
+    // CONDITION: Badge is visible if the CURRENT low stock count is GREATER than
     // the count the user last saw.
     final showBadge = _lowStockCount > _lastViewedLowStockCount;
     final alertIcon = Icon(
@@ -1002,7 +901,7 @@ class _ProductsScreenState extends State<ProductsScreen>
         backgroundColor: Colors.white,
         selectedItemColor: Colors.green.shade600,
         unselectedItemColor: Colors.grey.shade400,
-        currentIndex: _selectedIndex, 
+        currentIndex: _selectedIndex,
         elevation: 0,
         items: [
           const BottomNavigationBarItem(
@@ -1035,7 +934,7 @@ class _ProductsScreenState extends State<ProductsScreen>
                         border: Border.all(color: Colors.white, width: 1.5),
                       ),
                     ),
-                  )
+                  ),
               ],
             ),
             label: 'Alerts',

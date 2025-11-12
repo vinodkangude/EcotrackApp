@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:math';
 
-import 'marketplace.dart';
+import './marketplace.dart';
 
 void main() {
   runApp(const EcoOrderApp());
@@ -38,7 +38,12 @@ class OrderSuccessScreen extends StatelessWidget {
                 children: [
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.only(top: 40, bottom: 20, left: 20, right: 20),
+                    padding: const EdgeInsets.only(
+                      top: 40,
+                      bottom: 20,
+                      left: 20,
+                      right: 20,
+                    ),
                     decoration: const BoxDecoration(
                       color: Colors.white,
                       boxShadow: [
@@ -84,7 +89,10 @@ class OrderSuccessScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 25),
-                  DeliveryInformationCard(primaryGreen: primaryGreen, accentGreen: accentGreen),
+                  DeliveryInformationCard(
+                    primaryGreen: primaryGreen,
+                    accentGreen: accentGreen,
+                  ),
                   const SizedBox(height: 20),
                   EcoImpactCard(primaryGreen: primaryGreen),
                   const SizedBox(height: 30),
@@ -106,8 +114,13 @@ class OrderSuccessScreen extends StatelessWidget {
                       child: ElevatedButton.icon(
                         onPressed: () {},
                         icon: const Icon(Icons.inventory_2_outlined),
-                        label: const Text('View My Orders',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        label: const Text(
+                          'View My Orders',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryGreen,
                           foregroundColor: Colors.white,
@@ -127,7 +140,7 @@ class OrderSuccessScreen extends StatelessWidget {
                       height: 55,
                       child: OutlinedButton.icon(
                         onPressed: () {
-                           Navigator.push(
+                          Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) => EcoMarketplaceScreen(),
@@ -135,8 +148,14 @@ class OrderSuccessScreen extends StatelessWidget {
                           );
                         },
                         icon: Icon(Icons.store_outlined, color: primaryGreen),
-                        label: Text('Back to Marketplace',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryGreen)),
+                        label: Text(
+                          'Back to Marketplace',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: primaryGreen,
+                          ),
+                        ),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
                           side: const BorderSide(color: Colors.white),
@@ -150,7 +169,10 @@ class OrderSuccessScreen extends StatelessWidget {
                   const SizedBox(height: 25),
                   const Text(
                     'Share your eco-friendly purchase',
-                    style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      color: Colors.black54,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   SocialShareRow(primaryGreen: primaryGreen),
@@ -173,7 +195,8 @@ class ConfettiSuccessIcon extends StatefulWidget {
   State<ConfettiSuccessIcon> createState() => _ConfettiSuccessIconState();
 }
 
-class _ConfettiSuccessIconState extends State<ConfettiSuccessIcon> with SingleTickerProviderStateMixin {
+class _ConfettiSuccessIconState extends State<ConfettiSuccessIcon>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   final List<ConfettiParticle> particles = [];
   final Random random = Random();
@@ -188,13 +211,17 @@ class _ConfettiSuccessIconState extends State<ConfettiSuccessIcon> with SingleTi
       for (int i = 0; i < particleCount; i++) {
         particles.add(ConfettiParticle(random, screenHeight));
       }
-      _controller = AnimationController(vsync: this, duration: const Duration(seconds: 100))
-        ..addListener(() {
-          setState(() {
-            particles.forEach((p) => p.update());
-          });
-        })
-        ..repeat();
+      _controller =
+          AnimationController(
+              vsync: this,
+              duration: const Duration(seconds: 100),
+            )
+            ..addListener(() {
+              setState(() {
+                particles.forEach((p) => p.update());
+              });
+            })
+            ..repeat();
     });
   }
 
@@ -219,25 +246,34 @@ class _ConfettiSuccessIconState extends State<ConfettiSuccessIcon> with SingleTi
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, spreadRadius: 1)],
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 10,
+                    spreadRadius: 1,
+                  ),
+                ],
               ),
               child: const Center(
-                child: Icon(Icons.check_circle, color: Color(0xFF388E3C), size: 90),
+                child: Icon(
+                  Icons.check_circle,
+                  color: Color(0xFF388E3C),
+                  size: 90,
+                ),
               ),
             ),
           ),
           // Full screen confetti overlay
           ...particles.map((p) {
             return Positioned(
-              left: MediaQuery.of(context).size.width / 2 + p.x - 60, // center + offset
+              left:
+                  MediaQuery.of(context).size.width / 2 +
+                  p.x -
+                  60, // center + offset
               top: p.y,
               child: Transform.rotate(
                 angle: p.rotation,
-                child: Container(
-                  width: p.size,
-                  height: p.size,
-                  color: p.color,
-                ),
+                child: Container(width: p.size, height: p.size, color: p.color),
               ),
             );
           }),
@@ -285,14 +321,15 @@ class ConfettiParticle {
   }
 }
 
-
-
-
 // ---------------------- Delivery Info ----------------------
 class DeliveryInformationCard extends StatelessWidget {
   final Color primaryGreen;
   final Color accentGreen;
-  const DeliveryInformationCard({super.key, required this.primaryGreen, required this.accentGreen});
+  const DeliveryInformationCard({
+    super.key,
+    required this.primaryGreen,
+    required this.accentGreen,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -317,7 +354,10 @@ class DeliveryInformationCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 5),
-            const Text('Your order is being prepared', style: TextStyle(color: Colors.black54)),
+            const Text(
+              'Your order is being prepared',
+              style: TextStyle(color: Colors.black54),
+            ),
             const SizedBox(height: 15),
             Container(
               width: double.infinity,
@@ -342,11 +382,23 @@ class DeliveryInformationCard extends StatelessWidget {
                 children: [
                   Icon(Icons.schedule, color: Colors.white, size: 20),
                   SizedBox(width: 8),
-                  Text('Estimated Delivery',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white)),
+                  Text(
+                    'Estimated Delivery',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
                   SizedBox(width: 15),
-                  Text('2-3 Days',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+                  Text(
+                    '2-3 Days',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -355,7 +407,13 @@ class DeliveryInformationCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('Order ID', style: TextStyle(color: Colors.black54)),
-                Text('#ECO2024001', style: TextStyle(fontWeight: FontWeight.bold, color: primaryGreen)),
+                Text(
+                  '#ECO2024001',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: primaryGreen,
+                  ),
+                ),
               ],
             ),
           ],
@@ -380,7 +438,11 @@ class EcoImpactCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: primaryGreen.withOpacity(0.2), width: 1),
         boxShadow: [
-          BoxShadow(color: primaryGreen.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: primaryGreen.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Row(
@@ -392,10 +454,15 @@ class EcoImpactCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Eco Impact', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(
+                  'Eco Impact',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
                 SizedBox(height: 4),
-                Text('You\'ve helped reduce 2.5kg of carbon footprint with this purchase!',
-                    style: TextStyle(color: Colors.black87, fontSize: 14)),
+                Text(
+                  'You\'ve helped reduce 2.5kg of carbon footprint with this purchase!',
+                  style: TextStyle(color: Colors.black87, fontSize: 14),
+                ),
               ],
             ),
           ),

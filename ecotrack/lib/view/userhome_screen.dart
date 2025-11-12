@@ -1,6 +1,5 @@
+import 'package:ecotrack/view/carboncalculator_screen.dart';
 import 'package:ecotrack/view/complaint_screen.dart';
-import 'package:ecotrack/view/mycomplaint_screen.dart';
-import 'package:ecotrack/view/sellerdashboard_screen.dart';
 import 'package:ecotrack/view/userdashboard_drawer.dart';
 import 'package:ecotrack/view/wasteadvisor_screen.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +8,10 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
+import 'client_nate.dart';
 import 'marketplace.dart';
+import 'mycomplaint_screen.dart';
+import 'sellerdashboard_screen.dart';
 
 class UserhomeScreen extends StatefulWidget {
   const UserhomeScreen({super.key});
@@ -117,7 +119,7 @@ class _UserhomeScreenState extends State {
               } else if (actionTitle == "My Complaints") {
                 return MyComplaintsScreen();
               } else if (actionTitle == "Carbon Calculator") {
-                return ComplaintScreen();
+                return CarbonCalculatorScreen();
               } else if (actionTitle == "Waste Advisor") {
                 return WasteDisposalApp();
               } else if (actionTitle == "Buy Eco Products") {
@@ -261,18 +263,29 @@ class _UserhomeScreenState extends State {
         ),
         centerTitle: true,
         actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF3E0),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFFB74D), width: 1),
-            ),
-            child: const Icon(
-              Icons.notifications,
-              size: 22,
-              color: Color(0xFFF57C00),
+          GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) {
+                    return const NotificationScreen();
+                  },
+                ),
+              );
+            },
+            child: Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF3E0),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFFB74D), width: 1),
+              ),
+              child: const Icon(
+                Icons.notifications,
+                size: 22,
+                color: Color(0xFFF57C00),
+              ),
             ),
           ),
         ],

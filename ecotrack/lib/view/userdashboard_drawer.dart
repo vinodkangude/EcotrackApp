@@ -1,11 +1,12 @@
-import 'package:ecotrack/view/login_screen.dart';
-import 'package:ecotrack/view/wasteadvisor_screen.dart';
+import 'carboncalculator_screen.dart';
+import 'gamification.dart';
+import 'login_screen.dart';
+import 'setting_screen.dart';
+import 'wasteadvisor_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-// आवश्यक इम्पोर्ट जोडा
-import 'package:ecotrack/view/complaint_screen.dart';
+import 'complaint_screen.dart';
 
 class UserdashboardDrawer extends StatefulWidget {
   const UserdashboardDrawer({super.key});
@@ -23,9 +24,9 @@ class _UserdashboardDrawerState extends State<UserdashboardDrawer> {
     {'title': 'File Complaint', 'icon': FontAwesomeIcons.filePen},
     {'title': 'Carbon Calculator', 'icon': FontAwesomeIcons.calculator},
     {'title': 'Waste Advisor', 'icon': FontAwesomeIcons.recycle},
-    {'title': 'Eco Report Card', 'icon': FontAwesomeIcons.chartLine},
+
     {'title': 'Gamification', 'icon': FontAwesomeIcons.trophy},
-    {'title': 'Reminder', 'icon': FontAwesomeIcons.solidBell},
+
     {'title': 'EcoMate Chatbot', 'icon': FontAwesomeIcons.robot},
     {'title': 'Setting', 'icon': FontAwesomeIcons.gear},
     {'title': 'About Us', 'icon': FontAwesomeIcons.circleInfo},
@@ -162,6 +163,33 @@ class _UserdashboardDrawerState extends State<UserdashboardDrawer> {
                               builder:
                                   (context) =>
                                       const WasteDisposalApp(), // Placeholder, replace with actual Waste Advisor screen
+                            ),
+                          );
+                        } else if (item['title'] == 'Gamification') {
+                          // Gamification स्क्रीनसाठी नेव्हिगेशन लॉजिक येथे जोडा
+
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder:
+                                  (context) =>
+                                      const GamificationScreen(), // Placeholder, replace with actual Waste Advisor screen
+                            ),
+                          );
+                        } else if (item['title'] == 'Carbon Calculator') {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) {
+                                return const CarbonCalculatorScreen(); // Placeholder, replace with actual Carbon Calculator screen
+                              },
+                            ),
+                          );
+                        } else if (item['title'] == 'Setting') {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) {
+                                return const SettingsPage(); // Placeholder, replace with actual Settings screen
+                              },
                             ),
                           );
                           {

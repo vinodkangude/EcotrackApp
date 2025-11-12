@@ -5,17 +5,14 @@ void main() {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Notifications',
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(primarySwatch: Colors.green, useMaterial3: true),
       home: const NotificationScreen(),
     );
   }
@@ -48,7 +45,7 @@ class NotificationModel {
 }
 
 class NotificationScreen extends StatefulWidget {
-  const NotificationScreen({Key? key}) : super(key: key);
+  const NotificationScreen({super.key});
 
   @override
   State<NotificationScreen> createState() => _NotificationScreenState();
@@ -228,7 +225,8 @@ class _NotificationScreenState extends State<NotificationScreen>
           ),
         ),
         child: SafeArea(
-          child: Stack( // This Stack ensures the Pop-up is drawn over the list
+          child: Stack(
+            // This Stack ensures the Pop-up is drawn over the list
             children: [
               // 1. Main Content (Header, List, and Button)
               Padding(
@@ -257,12 +255,16 @@ class _NotificationScreenState extends State<NotificationScreen>
                             Material(
                               color: Colors.transparent,
                               child: InkWell(
-                                onTap: () {},
+                                onTap: () {
+                                  Navigator.of(context).pop();
+                                },
                                 borderRadius: BorderRadius.circular(50),
                                 child: Container(
                                   padding: const EdgeInsets.all(8),
-                                  child: const Icon(Icons.arrow_back,
-                                      color: Colors.black87),
+                                  child: const Icon(
+                                    Icons.arrow_back,
+                                    color: Colors.black87,
+                                  ),
                                 ),
                               ),
                             ),
@@ -283,7 +285,9 @@ class _NotificationScreenState extends State<NotificationScreen>
                               onTap: markAllAsRead,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 6),
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
                                 child: const Text(
                                   'Mark all read',
                                   style: TextStyle(
@@ -303,8 +307,10 @@ class _NotificationScreenState extends State<NotificationScreen>
                                 borderRadius: BorderRadius.circular(50),
                                 child: Container(
                                   padding: const EdgeInsets.all(8),
-                                  child: const Icon(Icons.settings,
-                                      color: Colors.black87),
+                                  child: const Icon(
+                                    Icons.settings,
+                                    color: Colors.black87,
+                                  ),
                                 ),
                               ),
                             ),
@@ -320,16 +326,14 @@ class _NotificationScreenState extends State<NotificationScreen>
                         itemBuilder: (context, index) {
                           final notification = filteredNotifications[index];
                           return TweenAnimationBuilder(
-                            duration:
-                                Duration(milliseconds: 300 + (index * 100)),
+                            duration: Duration(
+                              milliseconds: 300 + (index * 100),
+                            ),
                             tween: Tween<double>(begin: 0, end: 1),
                             builder: (context, double value, child) {
                               return Transform.translate(
                                 offset: Offset(0, 20 * (1 - value)),
-                                child: Opacity(
-                                  opacity: value,
-                                  child: child,
-                                ),
+                                child: Opacity(opacity: value, child: child),
                               );
                             },
                             child: NotificationCard(
@@ -389,7 +393,7 @@ class _NotificationScreenState extends State<NotificationScreen>
               if (isFilterOpen)
                 Positioned(
                   // Calculated based on header height (approx 80 + padding)
-                  top: 80, 
+                  top: 80,
                   right: 16,
                   child: ScaleTransition(
                     scale: _filterAnimation,
@@ -412,46 +416,50 @@ class _NotificationScreenState extends State<NotificationScreen>
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
-                          children: filterOptions.map((option) {
-                            final isSelected = appliedFilter == option;
-                            return Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () {
-                                  selectAndApplyFilter(option);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? Colors.green.shade50
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          option,
-                                          style: TextStyle(
-                                            color: isSelected
-                                                ? Colors.green.shade700
-                                                : Colors.black87,
-                                            fontWeight: isSelected
-                                                ? FontWeight.w600
-                                                : FontWeight.normal,
-                                          ),
-                                        ),
+                          children:
+                              filterOptions.map((option) {
+                                final isSelected = appliedFilter == option;
+                                return Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () {
+                                      selectAndApplyFilter(option);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 12,
                                       ),
-                                    ],
+                                      decoration: BoxDecoration(
+                                        color:
+                                            isSelected
+                                                ? Colors.green.shade50
+                                                : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              option,
+                                              style: TextStyle(
+                                                color:
+                                                    isSelected
+                                                        ? Colors.green.shade700
+                                                        : Colors.black87,
+                                                fontWeight:
+                                                    isSelected
+                                                        ? FontWeight.w600
+                                                        : FontWeight.normal,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
+                                );
+                              }).toList(),
                         ),
                       ),
                     ),
@@ -470,10 +478,10 @@ class NotificationCard extends StatefulWidget {
   final VoidCallback onTap;
 
   const NotificationCard({
-    Key? key,
+    super.key,
     required this.notification,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   State<NotificationCard> createState() => _NotificationCardState();
@@ -498,11 +506,12 @@ class _NotificationCardState extends State<NotificationCard> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: widget.notification.isUnread
-              ? const Border(
-                  left: BorderSide(color: Colors.green, width: 4),
-                )
-              : null,
+          border:
+              widget.notification.isUnread
+                  ? const Border(
+                    left: BorderSide(color: Colors.green, width: 4),
+                  )
+                  : null,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.08),

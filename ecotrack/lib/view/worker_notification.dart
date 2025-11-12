@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'dart:ui';
+
+import 'worker_dashboard.dart';
 
 // Notification Model
 class NotificationModel {
@@ -22,18 +24,18 @@ class NotificationModel {
     required this.color,
   });
 
-  factory NotificationModel.fromFirestore(DocumentSnapshot doc) {
-    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
-    return NotificationModel(
-      id: doc.id,
-      type: data['type'] ?? '',
-      message: data['message'] ?? '',
-      timestamp: data['timestamp'] ?? '',
-      status: data['status'] ?? '',
-      icon: data['icon'] ?? 'user',
-      color: data['color'] ?? 'orange',
-    );
-  }
+  // factory NotificationModel.fromFirestore(DocumentSnapshot doc) {
+  //   Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+  //   return NotificationModel(
+  //     id: doc.id,
+  //     type: data['type'] ?? '',
+  //     message: data['message'] ?? '',
+  //     timestamp: data['timestamp'] ?? '',
+  //     status: data['status'] ?? '',
+  //     icon: data['icon'] ?? 'user',
+  //     color: data['color'] ?? 'orange',
+  //   );
+  // }
 }
 
 class NotificationsScreen extends StatefulWidget {
@@ -51,7 +53,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
   late AnimationController _pulseController;
 
   // Dummy data for demonstration (replace with Firebase)
-  
+
   List<NotificationModel> notifications = [
     NotificationModel(
       id: '1',
@@ -83,7 +85,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     NotificationModel(
       id: '4',
       type: 'New Task Assigned',
-      message: 'Complaint #1015 (Street cleaning at Sector 21) has been assigned to you.',
+      message:
+          'Complaint #1015 (Street cleaning at Sector 21) has been assigned to you.',
       timestamp: '27 Sept, 3:15 PM',
       status: 'Assigned',
       icon: 'user',
@@ -101,7 +104,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     NotificationModel(
       id: '6',
       type: 'Achievement Unlocked',
-      message: "Congratulations! You've completed 10 tasks this week. Keep up the great work!",
+      message:
+          "Congratulations! You've completed 10 tasks this week. Keep up the great work!",
       timestamp: '26 Sept, 8:00 PM',
       status: 'Completed',
       icon: 'award',
@@ -250,17 +254,14 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
   Widget _buildNotificationCard(NotificationModel notification, int index) {
     final gradientColors = _getGradientFromString(notification.color);
-    
+
     return TweenAnimationBuilder<double>(
       duration: Duration(milliseconds: 300 + (index * 100)),
       tween: Tween(begin: isClearing ? 0.0 : 1.0, end: isClearing ? 1.0 : 0.0),
       builder: (context, value, child) {
         return Transform.translate(
           offset: Offset(value * 400, 0),
-          child: Opacity(
-            opacity: 1 - value,
-            child: child,
-          ),
+          child: Opacity(opacity: 1 - value, child: child),
         );
       },
       child: AnimatedOpacity(
@@ -344,7 +345,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                               children: [
                                 Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Expanded(
                                       child: Text(
@@ -415,15 +417,13 @@ class _NotificationsScreenState extends State<NotificationsScreen>
             animation: _pulseController,
             builder: (context, child) {
               return Transform.scale(
-                scale: 1.0 + (0.05 * (0.5 - (_pulseController.value - 0.5).abs())),
+                scale:
+                    1.0 + (0.05 * (0.5 - (_pulseController.value - 0.5).abs())),
                 child: Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        Colors.grey.shade100,
-                        Colors.grey.shade50,
-                      ],
+                      colors: [Colors.grey.shade100, Colors.grey.shade50],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -447,9 +447,10 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
           const SizedBox(height: 24),
           ShaderMask(
-            shaderCallback: (bounds) => LinearGradient(
-              colors: [Colors.grey.shade700, Colors.grey.shade500],
-            ).createShader(bounds),
+            shaderCallback:
+                (bounds) => LinearGradient(
+                  colors: [Colors.grey.shade700, Colors.grey.shade500],
+                ).createShader(bounds),
             child: const Text(
               'No Notifications',
               style: TextStyle(
@@ -497,7 +498,10 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.8),
                       border: Border(
@@ -515,9 +519,11 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                             shape: BoxShape.circle,
                           ),
                           child: IconButton(
-                            icon: const Icon(Icons.arrow_back_ios_new_rounded, 
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
                               size: 20,
-                              color: Color(0xFF1F2937)),
+                              color: Color(0xFF1F2937),
+                            ),
                             onPressed: () => Navigator.pop(context),
                           ),
                         ),
@@ -542,7 +548,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF10B981).withOpacity(0.3),
+                                  color: const Color(
+                                    0xFF10B981,
+                                  ).withOpacity(0.3),
                                   blurRadius: 8,
                                   offset: const Offset(0, 4),
                                 ),
@@ -577,31 +585,40 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               ),
               // Filter tabs with glassmorphism
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
-                    children: ['All', 'Assigned', 'In Progress', 'Completed']
-                        .map((filter) => Padding(
-                              padding: const EdgeInsets.only(right: 10),
-                              child: _buildFilterChip(filter),
-                            ))
-                        .toList(),
+                    children:
+                        ['All', 'Assigned', 'In Progress', 'Completed']
+                            .map(
+                              (filter) => Padding(
+                                padding: const EdgeInsets.only(right: 10),
+                                child: _buildFilterChip(filter),
+                              ),
+                            )
+                            .toList(),
                   ),
                 ),
               ),
               // Content
               Expanded(
-                child: filteredNotifications.isEmpty
-                    ? _buildEmptyState()
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: filteredNotifications.length,
-                        itemBuilder: (context, index) {
-                          return _buildNotificationCard(
-                              filteredNotifications[index], index);
-                        },
-                      ),
+                child:
+                    filteredNotifications.isEmpty
+                        ? _buildEmptyState()
+                        : ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: filteredNotifications.length,
+                          itemBuilder: (context, index) {
+                            return _buildNotificationCard(
+                              filteredNotifications[index],
+                              index,
+                            );
+                          },
+                        ),
               ),
               // Bottom button with premium style
               Container(
@@ -634,14 +651,61 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                     color: Colors.transparent,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(16),
-                      onTap: () {},
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) {
+                              return FullAssignedTasksScreen(
+                                tasks: [
+                                  Task(
+                                    id: '1001',
+                                    title: 'Clean Garbage at MG Road',
+                                    location: 'MG Road, Sector 14, Gurgaon',
+                                    status: 'In Progress',
+                                    dateTime: DateTime(2025, 10, 6, 9, 0),
+                                    imageUrl:
+                                        'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=400&h=400&fit=crop',
+                                    statusColor: const Color(0xFFFFF9C4),
+                                    statusTextColor: const Color(0xFFFFA000),
+                                  ),
+                                  Task(
+                                    id: '1002',
+                                    title: 'Fix Broken Recycling Bin',
+                                    location: 'City Park, Phase 2, Gurgaon',
+                                    status: 'Pending',
+                                    dateTime: DateTime(2025, 10, 6, 10, 30),
+                                    imageUrl:
+                                        'https://images.unsplash.com/photo-1526951521990-620dc14c214b?w=400&h=400&fit=crop',
+                                    statusColor: const Color(0xFFFFEBEE),
+                                    statusTextColor: const Color(0xFFD32F2F),
+                                  ),
+                                  Task(
+                                    id: '1003',
+                                    title: 'Clear Illegal Dumping Site',
+                                    location: 'Behind Mall, Sector 18, Gurgaon',
+                                    status: 'Completed',
+                                    dateTime: DateTime(2025, 10, 5, 16, 15),
+                                    imageUrl:
+                                        'https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?w=400&h=400&fit=crop',
+                                    statusColor: const Color(0xFFC8E6C9),
+                                    statusTextColor: const Color(0xFF388E3C),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        );
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 18),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: const [
-                            Icon(Icons.assignment_outlined,
-                                size: 22, color: Colors.white),
+                            Icon(
+                              Icons.assignment_outlined,
+                              size: 22,
+                              color: Colors.white,
+                            ),
                             SizedBox(width: 10),
                             Text(
                               'Go to Tasks',
@@ -679,36 +743,36 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         duration: const Duration(milliseconds: 300),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         decoration: BoxDecoration(
-          gradient: isSelected
-              ? const LinearGradient(
-                  colors: [Color(0xFF10B981), Color(0xFF34D399)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
+          gradient:
+              isSelected
+                  ? const LinearGradient(
+                    colors: [Color(0xFF10B981), Color(0xFF34D399)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                  : null,
           color: isSelected ? null : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected
-                ? Colors.transparent
-                : Colors.grey.shade300,
+            color: isSelected ? Colors.transparent : Colors.grey.shade300,
             width: 1.5,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF10B981).withOpacity(0.4),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+          boxShadow:
+              isSelected
+                  ? [
+                    BoxShadow(
+                      color: const Color(0xFF10B981).withOpacity(0.4),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                  : [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
         ),
         child: Text(
           filter,

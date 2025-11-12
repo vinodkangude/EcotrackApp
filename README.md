@@ -93,10 +93,19 @@ For open source projects, say how it is licensed.
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
 
 
+## Kunal Adhal (6/10/25)
+## Today's Completed Tasks
+## Login , Sign up, Citizen Dashboard, drawer 
+
+
 ## Aditya Khedkar (7/10/25)
 ## Today's Completed Tasks
 ## 1.cart_screen , 2.market_place_2.dart , 3.order_summary, 4. delivery_address_screen
 
+
+## Kunal Adhal (7/10/25)
+## Today's Completed Tasks
+## My complaints,waste Advisor,seller dashboard,Add new product,
 
 ## Aniket Pawar (7/10/25)
 ## Today's Completed Tasks
@@ -106,3 +115,7 @@ If you have run out of energy or time for your project, put a note at the top of
 ## Aniket Pawar (8/10/25)
 ## Today's Completed Tasks
 ## razorPayment, sailorProfile, worker_dashboard, Worker_Notification,Navigation
+
+## Kunal Adhal (8/10/25)
+## Today's Completed Tasks
+## Setting page, edit profile , screen navigation

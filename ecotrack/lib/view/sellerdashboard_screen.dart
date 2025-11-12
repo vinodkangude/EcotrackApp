@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'dart:math' as math;
 
 import 'addnewproduct_screen.dart';
+import 'editProduct.dart';
+import 'userhome_screen.dart';
 
 class SellerDashboard extends StatefulWidget {
   const SellerDashboard({super.key});
@@ -20,6 +22,101 @@ class _SellerDashboardState extends State<SellerDashboard>
   late Animation<double> _fadeAnimation;
   late Animation<double> _slideAnimation;
   late Animation<double> _scaleAnimation;
+
+  final List<Product> lowStockProducts = [];
+  final Product? highlightedProduct = null;
+
+  // Global list of products for easy access in navigation/alerts
+  final List<Product> allProductsData = [
+    Product(
+      name: 'Organic Compost',
+      image: '🌱',
+      price: 150,
+      status: 'In Stock',
+      stock: 25,
+      category: 'Compost',
+    ),
+    Product(
+      name: 'Bio Fertilizer Liquid',
+      image: '🌿',
+      price: 299,
+      status: 'Low Stock',
+      stock: 3,
+      category: 'Bio Fertilizer',
+    ),
+    Product(
+      name: 'Recycled Planters',
+      image: '🪴',
+      price: 450,
+      status: 'In Stock',
+      stock: 15,
+      category: 'Recycled Item',
+    ),
+    Product(
+      name: 'Bamboo Toothbrush',
+      image: '🎋',
+      price: 199,
+      status: 'Out of Stock',
+      stock: 0,
+      category: 'Eco-Friendly Product',
+    ),
+    Product(
+      name: 'Organic Vegetable Seeds',
+      image: '🌾',
+      price: 89,
+      status: 'Low Stock',
+      stock: 1,
+      category: 'Eco-Friendly Product',
+    ),
+    Product(
+      name: 'Reusable Water Bottle',
+      image: '💧',
+      price: 399,
+      status: 'In Stock',
+      stock: 20,
+      category: 'Eco-Friendly Product',
+    ),
+    Product(
+      name: 'Solar Garden Lights',
+      image: '☀️',
+      price: 599,
+      status: 'In Stock',
+      stock: 12,
+      category: 'Solar Product',
+    ),
+    Product(
+      name: 'Organic Cotton Bags',
+      image: '👜',
+      price: 249,
+      status: 'Low Stock',
+      stock: 4,
+      category: 'Recycled Item',
+    ),
+    Product(
+      name: 'Biodegradable Plates',
+      image: '🍽️',
+      price: 179,
+      status: 'Out of Stock',
+      stock: 0,
+      category: 'Eco-Friendly Product',
+    ),
+    Product(
+      name: 'Natural Soap Bars',
+      image: '🧼',
+      price: 129,
+      status: 'In Stock',
+      stock: 30,
+      category: 'Eco-Friendly Product',
+    ),
+    Product(
+      name: 'Jute Plant Holders',
+      image: '🌸',
+      price: 349,
+      status: 'Low Stock',
+      stock: 2,
+      category: 'Recycled Item',
+    ),
+  ];
 
   @override
   void initState() {
@@ -314,7 +411,9 @@ class _SellerDashboardState extends State<SellerDashboard>
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, size: 24),
-              onPressed: () {},
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
             ),
           ),
           const SizedBox(width: 12),
@@ -961,47 +1060,55 @@ class _SellerDashboardState extends State<SellerDashboard>
   }
 
   Widget _buildSwitchModeButton() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.95),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF43A047), width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF43A047).withOpacity(0.15),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF43A047).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => const UserhomeScreen()),
+          (route) => false,
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.95),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF43A047), width: 2.5),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF43A047).withOpacity(0.15),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
             ),
-            child: const Icon(
-              Icons.swap_horiz,
-              color: Color(0xFF43A047),
-              size: 24,
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF43A047).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.swap_horiz,
+                color: Color(0xFF43A047),
+                size: 24,
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            'Switch to Citizen Mode',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF43A047),
-              letterSpacing: 0.5,
+            const SizedBox(width: 12),
+            Text(
+              'Switch to Citizen Mode',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF43A047),
+                letterSpacing: 0.5,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1066,12 +1173,12 @@ class _SellerDashboardState extends State<SellerDashboard>
               switch (index) {
                 case 0:
                   return const SellerDashboard();
-                //case 1:
-                // return const MyProductsScreen();
+                case 1:
+                  return ProductsScreen(allProducts: allProductsData);
                 // case 2:
                 //   return const OrdersScreen();
-                // case 3:
-                //   return const NotificationScreen();
+                case 3:
+                  return const AlertsScreen(lowStockProducts: []);
                 // case 4:
                 //   return const SellerProfileScreen();
                 default:

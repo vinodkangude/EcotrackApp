@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'login_screen.dart';
 import 'tast_details.dart';
 import 'worker_notification.dart';
 import 'package:intl/intl.dart';
 
 // Import the required packages for the TaskDetailsScreen (even if simplified below)
-import 'package:google_fonts/google_fonts.dart'; 
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
@@ -38,7 +39,8 @@ class Task {
     required this.imageUrl,
     required this.statusColor,
     required this.statusTextColor,
-    this.description = 'Garbage has been accumulating for 3 days. Waste bins are overflowing and creating unhygienic conditions in the area. Immediate collection required.',
+    this.description =
+        'Garbage has been accumulating for 3 days. Waste bins are overflowing and creating unhygienic conditions in the area. Immediate collection required.',
     this.assignedTo = 'Rohit Kumar',
   });
 }
@@ -152,11 +154,7 @@ class EntryScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.eco,
-                  size: 80,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.eco, size: 80, color: Colors.white),
               ),
               const SizedBox(height: 40),
               const Text(
@@ -168,15 +166,7 @@ class EntryScreen extends StatelessWidget {
                   letterSpacing: 1.5,
                 ),
               ),
-              const SizedBox(height: 10),
-              const Text(
-                'Worker Dashboard',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.white70,
-                  letterSpacing: 0.5,
-                ),
-              ),
+
               const SizedBox(height: 60),
               Container(
                 decoration: BoxDecoration(
@@ -197,11 +187,19 @@ class EntryScreen extends StatelessWidget {
                     Navigator.push(
                       context,
                       PageRouteBuilder(
-                        pageBuilder: (context, animation, secondaryAnimation) =>
-                            const WorkerDashboardScreen(),
-                        transitionsBuilder:
-                            (context, animation, secondaryAnimation, child) {
-                          return FadeTransition(opacity: animation, child: child);
+                        pageBuilder:
+                            (context, animation, secondaryAnimation) =>
+                                const LoginScreen(),
+                        transitionsBuilder: (
+                          context,
+                          animation,
+                          secondaryAnimation,
+                          child,
+                        ) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          );
                         },
                       ),
                     );
@@ -210,7 +208,9 @@ class EntryScreen extends StatelessWidget {
                     backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 50, vertical: 20),
+                      horizontal: 50,
+                      vertical: 20,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -270,10 +270,9 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.3),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOutCubic,
-    ));
+    ).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
+    );
     _animationController.forward();
   }
 
@@ -377,8 +376,6 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
         BottomNavigationBarItem(
           icon: Icon(Icons.dashboard_rounded),
           label: 'Dashboard',
-          
-          
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.assignment_rounded),
@@ -412,17 +409,18 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
         ),
       ),
       leading: Builder(
-        builder: (context) => Container(
-          margin: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E90FF).withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: IconButton(
-            icon: const Icon(Icons.menu_rounded, color: Color(0xFF1E90FF)),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
+        builder:
+            (context) => Container(
+              margin: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E90FF).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.menu_rounded, color: Color(0xFF1E90FF)),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+            ),
       ),
       title: const Text(
         'Dashboard',
@@ -443,13 +441,16 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: const Icon(Icons.notifications_rounded,
-                    color: Color(0xFF1E90FF)),
+                icon: const Icon(
+                  Icons.notifications_rounded,
+                  color: Color(0xFF1E90FF),
+                ),
                 onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (context) => const NotificationsScreen()),
+                      builder: (context) => const NotificationsScreen(),
+                    ),
                   );
                 },
               ),
@@ -518,11 +519,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFF0F4F8),
-              Color(0xFFE1E8ED),
-              Color(0xFFD5E1EA),
-            ],
+            colors: [Color(0xFFF0F4F8), Color(0xFFE1E8ED), Color(0xFFD5E1EA)],
           ),
         ),
         child: Column(
@@ -557,10 +554,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFFB8D4E8),
-                          Color(0xFF87CEEB),
-                        ],
+                        colors: [Color(0xFFB8D4E8), Color(0xFF87CEEB)],
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -595,8 +589,10 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                   ),
                   const SizedBox(height: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 7,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF87CEEB).withOpacity(0.2),
                       borderRadius: BorderRadius.circular(20),
@@ -620,7 +616,10 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 24,
+                  horizontal: 16,
+                ),
                 children: [
                   _buildRefinedDrawerItem(
                     context: context,
@@ -636,6 +635,14 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                     title: 'Tasks',
                     onTap: () {
                       Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder:
+                              (context) =>
+                                  FullAssignedTasksScreen(tasks: dummyTasks),
+                        ),
+                      );
                       setState(() {
                         _currentIndex = 1;
                       });
@@ -651,7 +658,8 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (context) => const NotificationsScreen()),
+                          builder: (context) => const NotificationsScreen(),
+                        ),
                       );
                     },
                   ),
@@ -668,8 +676,10 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                   ),
                   const SizedBox(height: 8),
                   Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     child: Divider(
                       color: const Color(0xFF87CEEB).withOpacity(0.3),
                       thickness: 1,
@@ -720,7 +730,8 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                     Navigator.pop(context);
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(
-                          builder: (context) => const EntryScreen()),
+                        builder: (context) => const EntryScreen(),
+                      ),
                       (route) => false,
                     );
                   },
@@ -796,10 +807,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFFB8D4E8),
-                        Color(0xFF87CEEB),
-                      ],
+                      colors: [Color(0xFFB8D4E8), Color(0xFF87CEEB)],
                     ),
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
@@ -810,11 +818,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                       ),
                     ],
                   ),
-                  child: Icon(
-                    icon,
-                    color: Colors.white,
-                    size: 22,
-                  ),
+                  child: Icon(icon, color: Colors.white, size: 22),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -830,8 +834,10 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                 ),
                 if (badge != null)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Color(0xFFFF8A80), Color(0xFFFF5252)],
@@ -943,13 +949,17 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) =>
-                            FullAssignedTasksScreen(tasks: dummyTasks),
+                        builder:
+                            (context) =>
+                                FullAssignedTasksScreen(tasks: dummyTasks),
                       ),
                     );
                   },
-                  icon: const Icon(Icons.arrow_forward_rounded,
-                      color: Colors.white, size: 18),
+                  icon: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                   label: const Text(
                     'View All',
                     style: TextStyle(
@@ -975,10 +985,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                 builder: (context, double value, child) {
                   return Transform.translate(
                     offset: Offset(0, 50 * (1 - value)),
-                    child: Opacity(
-                      opacity: value,
-                      child: child,
-                    ),
+                    child: Opacity(opacity: value, child: child),
                   );
                 },
                 child: TaskCard(
@@ -1158,7 +1165,10 @@ class TaskCard extends StatelessWidget {
                             height: 70,
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [Colors.grey.shade300, Colors.grey.shade400],
+                                colors: [
+                                  Colors.grey.shade300,
+                                  Colors.grey.shade400,
+                                ],
                               ),
                             ),
                             child: const Icon(
@@ -1179,15 +1189,18 @@ class TaskCard extends StatelessWidget {
                         Text(
                           task.title,
                           style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1F2937)),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1F2937),
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           task.location,
-                          style:
-                              const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF6B7280),
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -1195,7 +1208,9 @@ class TaskCard extends StatelessWidget {
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: task.statusColor,
                                 borderRadius: BorderRadius.circular(12),
@@ -1212,9 +1227,10 @@ class TaskCard extends StatelessWidget {
                             Text(
                               _formatDateTime(task.dateTime),
                               style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF9CA3AF),
-                                  fontWeight: FontWeight.w500),
+                                fontSize: 12,
+                                color: Color(0xFF9CA3AF),
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ),
@@ -1256,9 +1272,7 @@ class FullAssignedTasksScreen extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => TaskDetailsScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => TaskDetailsScreen()),
               );
             },
           );

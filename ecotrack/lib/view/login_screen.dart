@@ -1,6 +1,7 @@
 import 'package:ecotrack/view/forgot_password_screen.dart';
 import 'package:ecotrack/view/signup_screen.dart';
 import 'package:ecotrack/view/userhome_screen.dart';
+import 'package:ecotrack/view/worker_dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -439,13 +440,27 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
                                 color: Colors.transparent,
                                 child: InkWell(
                                   onTap: () {
-                                    //  UserhomeScreen navigation
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => UserhomeScreen(),
-                                      ),
-                                    );
+                                    //  Userhome
+                                    //Screen navigation
+                                    if (selectedRoleIndex == 0) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder:
+                                              (context) => UserhomeScreen(),
+                                        ),
+                                      );
+                                    } else if (selectedRoleIndex == 1) {
+                                      // Worker home screen navigation
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder:
+                                              (context) =>
+                                                  WorkerDashboardScreen(),
+                                        ),
+                                      );
+                                    }
                                   },
                                   borderRadius: BorderRadius.circular(14),
                                   child: Center(

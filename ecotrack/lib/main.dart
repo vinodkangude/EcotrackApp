@@ -1,8 +1,12 @@
+import 'dart:developer';
+
 import 'package:ecotrack/view/login_screen.dart';
 
 import 'package:flutter/material.dart';
+import 'package:sizer/sizer.dart';
 
 void main() {
+  log('App started');
   runApp(const MainApp());
 }
 
@@ -11,9 +15,10 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: LoginScreen(),
+    return Sizer(
+      builder: (context, orientation, screenType) {
+        return MaterialApp(home: LoginScreen());
+      },
     );
   }
 }

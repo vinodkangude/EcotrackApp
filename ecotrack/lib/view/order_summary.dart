@@ -1,10 +1,11 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'delivery_Address_screen.dart';
-import 'razorPayment.dart';
+import 'order_succ.dart';
 
 // Placeholder Enums and Screens to make the code runnable.
-// NOTE: You must ensure 'delivery_Address_screen.dart' and 'razorPayment.dart' 
+// NOTE: You must ensure 'delivery_Address_screen.dart' and 'razorPayment.dart'
 // contain the necessary definitions for AddressType and PaymentScreen.
 
 //enum AddressType { home, office, other }
@@ -76,7 +77,8 @@ import 'razorPayment.dart';
 class OrderSummaryScreen extends StatefulWidget {
   final String productName;
   final String productImage;
-  final double totalPrice; // Note: This value is effectively ignored as it's recalculated
+  final double
+  totalPrice; // Note: This value is effectively ignored as it's recalculated
   final int quantity;
   final double basePrice;
   final String customerName;
@@ -104,6 +106,58 @@ class OrderSummaryScreen extends StatefulWidget {
 }
 
 class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
+  late Razorpay _razorpay;
+  @override
+  void initState() {
+    super.initState();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    _razorpay.clear();
+  }
+
+  void openCheckout() {
+    var options = {
+      'key': 'rzp_test_1DP5mmOlF5G5ag', // ⚠️ Dummy test key
+      'amount': grandTotal * 100, // in paise = ₹500
+      'name': 'EcoTrack AI',
+      'description': 'Eco Product Purchase',
+      'prefill': {'contact': '9697718585', 'email': 'testuser@gmail.com'},
+      'theme': {'color': '#43A047'},
+    };
+
+    try {
+      _razorpay.open(options);
+    } catch (e) {
+      debugPrint('Error: $e');
+    }
+  }
+
+  void _handlePaymentSuccess(PaymentSuccessResponse response) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => OrderSuccessScreen()),
+    );
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text("Payment Failed ❌")));
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text("External Wallet Selected")));
+  }
+
   // Calculated properties based on widget data
   double get deliveryCharges => 49.0;
   double get ecoDiscount => 30.0;
@@ -128,12 +182,13 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                     const SizedBox(height: 24),
                     _buildGlossyCard(child: _buildProductDetailsCard()),
                     const SizedBox(height: 16),
-                    _buildGlossyCard(child: _buildDeliveryAddressCard()), // NOW CORRECT
+                    _buildGlossyCard(
+                      child: _buildDeliveryAddressCard(),
+                    ), // NOW CORRECT
                     const SizedBox(height: 16),
                     _buildGlossyCard(child: _buildPriceBreakdownCard()),
                     const SizedBox(height: 16),
-                    _buildGlossyCard(child: const PaymentMethodCard()),
-                    const SizedBox(height: 24),
+
                     _buildProceedButton(),
                     const SizedBox(height: 12),
                     const Row(
@@ -196,7 +251,10 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.white.withOpacity(0.8), Colors.white.withOpacity(0.6)],
+          colors: [
+            Colors.white.withOpacity(0.8),
+            Colors.white.withOpacity(0.6),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -218,8 +276,10 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Product Details',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const Text(
+          'Product Details',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -230,8 +290,9 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                 width: 80,
                 height: 80,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
-                    const Icon(Icons.image, size: 80, color: Colors.grey),
+                errorBuilder:
+                    (context, error, stackTrace) =>
+                        const Icon(Icons.image, size: 80, color: Colors.grey),
               ),
             ),
             const SizedBox(width: 16),
@@ -241,7 +302,10 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                 children: [
                   Text(
                     widget.productName,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -252,10 +316,15 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Qty: ${widget.quantity}',
-                          style: TextStyle(color: Colors.grey.shade600)),
+                      Text(
+                        'Qty: ${widget.quantity}',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.green.shade100,
                           borderRadius: BorderRadius.circular(8),
@@ -263,9 +332,10 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                         child: Text(
                           'Compost', // Placeholder category
                           style: TextStyle(
-                              color: Colors.green.shade800,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500),
+                            color: Colors.green.shade800,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
@@ -278,7 +348,10 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
               // Display base price * quantity (subtotal)
               '₹${subtotal.toStringAsFixed(0)}',
               style: const TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green),
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+              ),
             ),
           ],
         ),
@@ -294,12 +367,13 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Delivery Address',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Delivery Address',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             InkWell(
               onTap: () {
-
-                  Navigator.pop(context);
+                Navigator.pop(context);
                 // TODO: Implement navigation to ChangeAddressScreen
               },
               child: Text(
@@ -325,10 +399,15 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(widget.customerName,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(
+                        widget.customerName,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.green.shade100,
                           borderRadius: BorderRadius.circular(8),
@@ -336,9 +415,10 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                         child: Text(
                           widget.addressType.name.toUpperCase(),
                           style: TextStyle(
-                              color: Colors.green.shade800,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500),
+                            color: Colors.green.shade800,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
@@ -351,10 +431,16 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.phone_outlined, size: 16, color: Colors.grey),
+                      const Icon(
+                        Icons.phone_outlined,
+                        size: 16,
+                        color: Colors.grey,
+                      ),
                       const SizedBox(width: 8),
-                      Text(widget.customerMobile,
-                          style: const TextStyle(color: Colors.grey)),
+                      Text(
+                        widget.customerMobile,
+                        style: const TextStyle(color: Colors.grey),
+                      ),
                     ],
                   ),
                   if (widget.deliveryInstructions.isNotEmpty) ...[
@@ -362,12 +448,19 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.info_outline, size: 16, color: Colors.grey),
+                        const Icon(
+                          Icons.info_outline,
+                          size: 16,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Instructions: ${widget.deliveryInstructions}',
-                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],
@@ -386,15 +479,19 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Price Breakdown',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const Text(
+          'Price Breakdown',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 16),
         _PriceRow(
-            label: 'Subtotal (${widget.quantity} items)',
-            amount: '₹${subtotal.toStringAsFixed(2)}'),
+          label: 'Subtotal (${widget.quantity} items)',
+          amount: '₹${subtotal.toStringAsFixed(2)}',
+        ),
         _PriceRow(
-            label: 'Delivery Charges',
-            amount: '₹${deliveryCharges.toStringAsFixed(2)}'),
+          label: 'Delivery Charges',
+          amount: '₹${deliveryCharges.toStringAsFixed(2)}',
+        ),
         _PriceRow(
           label: 'Eco Discount',
           amount: '-₹${ecoDiscount.toStringAsFixed(2)}',
@@ -404,11 +501,18 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Grand Total',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            Text('₹${grandTotal.toStringAsFixed(2)}',
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green)),
+            const Text(
+              'Grand Total',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            Text(
+              '₹${grandTotal.toStringAsFixed(2)}',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+              ),
+            ),
           ],
         ),
       ],
@@ -430,23 +534,7 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
         child: InkWell(
           onTap: () {
             // Passing all data to the next screen (PaymentScreen)
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => PaymentScreen(
-                  productName: widget.productName,
-                  productImage: widget.productImage,
-                  totalPrice: grandTotal,
-                  quantity: widget.quantity,
-                  basePrice: widget.basePrice,
-                  customerName: widget.customerName,
-                  customerMobile: widget.customerMobile,
-                  deliveryAddress: widget.deliveryAddress,
-                  addressType: widget.addressType,
-                  deliveryInstructions: widget.deliveryInstructions,
-                ),
-              ),
-            );
+            openCheckout();
           },
           borderRadius: BorderRadius.circular(16),
           child: Padding(
@@ -459,7 +547,10 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                 Text(
                   'Proceed to Payment  ₹${grandTotal.toStringAsFixed(0)}',
                   style: const TextStyle(
-                      color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),
@@ -475,7 +566,11 @@ class _PriceRow extends StatelessWidget {
   final String amount;
   final Color? amountColor;
 
-  const _PriceRow({required this.label, required this.amount, this.amountColor});
+  const _PriceRow({
+    required this.label,
+    required this.amount,
+    this.amountColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -485,51 +580,15 @@ class _PriceRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: const TextStyle(color: Colors.grey)),
-          Text(amount,
-              style: TextStyle(
-                  fontWeight: FontWeight.w600, color: amountColor ?? Colors.black87)),
+          Text(
+            amount,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: amountColor ?? Colors.black87,
+            ),
+          ),
         ],
       ),
-    );
-  }
-}
-
-class PaymentMethodCard extends StatelessWidget {
-  const PaymentMethodCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Payment Method',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Icon(Icons.credit_card, color: Colors.green.shade700),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Credit/Debit Card', style: TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 4),
-                  const Text('Secure payment via Razorpay',
-                      style: TextStyle(color: Colors.grey, fontSize: 12)),
-                ],
-              ),
-            ),
-            InkWell(
-              onTap: () {
-                // TODO: Implement navigation to ChangePaymentMethodScreen
-              },
-              child: Text('Change',
-                  style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w600)),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
@@ -594,11 +653,11 @@ class Bubble {
   final Random random;
 
   Bubble(this.random)
-      : x = random.nextDouble(),
-        y = random.nextDouble(),
-        radius = random.nextDouble() * 10 + 5,
-        color = Colors.green.withOpacity(random.nextDouble() * 0.2 + 0.05),
-        speed = random.nextDouble() * 0.005 + 0.001;
+    : x = random.nextDouble(),
+      y = random.nextDouble(),
+      radius = random.nextDouble() * 10 + 5,
+      color = Colors.green.withOpacity(random.nextDouble() * 0.2 + 0.05),
+      speed = random.nextDouble() * 0.005 + 0.001;
 
   void move() {
     y -= speed;
@@ -617,8 +676,11 @@ class BubblePainter extends CustomPainter {
     for (var bubble in bubbles) {
       bubble.move();
       final paint = Paint()..color = bubble.color;
-      canvas.drawCircle(Offset(bubble.x * size.width, bubble.y * size.height),
-          bubble.radius, paint);
+      canvas.drawCircle(
+        Offset(bubble.x * size.width, bubble.y * size.height),
+        bubble.radius,
+        paint,
+      );
     }
   }
 

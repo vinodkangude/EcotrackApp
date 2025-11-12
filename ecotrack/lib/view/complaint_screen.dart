@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:dotted_border/dotted_border.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
@@ -447,25 +446,138 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
           },
         );
       },
-      child: DottedBorder(
-        borderType: BorderType.RRect,
-        radius: const Radius.circular(12),
-        padding: EdgeInsets.zero,
-        dashPattern: const [8, 4],
-        color: _hasImage ? kPrimaryGreen : kPrimaryGreen.withOpacity(0.6),
-        strokeWidth: 2,
+      child: InkWell(
+        onTap: () {
+          // Show bottom sheet with camera and gallery options
+          showModalBottomSheet(
+            context: context,
+            backgroundColor: Colors.transparent,
+            builder: (BuildContext context) {
+              return Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    topRight: Radius.circular(20),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Upload Evidence',
+                      style: GoogleFonts.inter(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: kDarkGreen,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: kPrimaryGreen.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.camera_alt,
+                          color: kPrimaryGreen,
+                          size: 24,
+                        ),
+                      ),
+                      title: Text(
+                        'Take Photo',
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Open camera to take a picture',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        _pickImage(ImageSource.camera);
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: kPrimaryGreen.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.photo_library,
+                          color: kPrimaryGreen,
+                          size: 24,
+                        ),
+                      ),
+                      title: Text(
+                        'Choose from Gallery',
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Select photo from your gallery',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        _pickImage(ImageSource.gallery);
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 36),
           decoration: BoxDecoration(
+            // Background Color
             color:
                 _hasImage
                     ? kPrimaryGreen.withOpacity(0.1)
                     : const Color(0xFFF1F8F4),
+            // Solid Border (Alternative to DottedBorder)
+            border: Border.all(
+              color: _hasImage ? kPrimaryGreen : kPrimaryGreen.withOpacity(0.6),
+              width: 2, // You can adjust the width
+            ),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
+              // Icon Container
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -474,13 +586,17 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                 ),
                 child: Icon(
                   _hasImage
-                      ? Icons.check_circle_outline
-                      : Icons.cloud_upload_outlined,
+                      ? Icons
+                          .check_circle_outline // Display on success
+                      : Icons
+                          .cloud_upload_outlined, // Display for upload prompt
                   size: 36,
                   color: kPrimaryGreen,
                 ),
               ),
               const SizedBox(height: 12),
+
+              // Main Status Text
               Text(
                 _hasImage ? 'Photo uploaded!' : 'Tap to upload photo',
                 style: GoogleFonts.inter(
@@ -490,6 +606,8 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                 ),
               ),
               const SizedBox(height: 4),
+
+              // Helper/Detail Text
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
