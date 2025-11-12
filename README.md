@@ -116,6 +116,13 @@ If you have run out of energy or time for your project, put a note at the top of
 ## Today's Completed Tasks
 ## razorPayment, sailorProfile, worker_dashboard, Worker_Notification,Navigation
 
+<<<<<<< HEAD
 ## Kunal Adhal (8/10/25)
 ## Today's Completed Tasks
 ## Setting page, edit profile , screen navigation
+=======
+
+## Aditya Salunke (11/10/2025)
+## todays completed Task
+## EditProductScreen,NotificationScreen, orderscreeen
+>>>>>>> ea985086f638be0275a774c96fd302d0e0a46a31
