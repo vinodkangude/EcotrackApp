@@ -1,3 +1,6 @@
+import 'dart:developer';
+
+import 'package:ecotrack/model/usernamemodel.dart';
 import 'package:ecotrack/view/carboncalculator_screen.dart';
 import 'package:ecotrack/view/complaint_screen.dart';
 import 'package:ecotrack/view/userdashboard_drawer.dart';
@@ -8,19 +11,23 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
-import 'client_nate.dart';
+import 'citizen_notification_screen.dart';
+import 'community_forum.dart';
 import 'marketplace.dart';
 import 'mycomplaint_screen.dart';
 import 'sellerdashboard_screen.dart';
 
 class UserhomeScreen extends StatefulWidget {
-  const UserhomeScreen({super.key});
+  Usernamemodel? usernamemodelObj;
+  UserhomeScreen({super.key, required this.usernamemodelObj});
+
   @override
-  State createState() => _UserhomeScreenState();
+  State createState() => _UserhomeScreenState(usernamemodelObj!);
 }
 
 class _UserhomeScreenState extends State {
-  String username = "Kunal";
+  Usernamemodel usernamemodelObj;
+  _UserhomeScreenState(this.usernamemodelObj);
 
   Widget makeWeatherCard({
     required String title,
@@ -115,19 +122,25 @@ class _UserhomeScreenState extends State {
           MaterialPageRoute(
             builder: (context) {
               if (actionTitle == "File Complaint") {
-                return ComplaintScreen();
+                return ComplaintScreen(usernamemodelObj: usernamemodelObj);
               } else if (actionTitle == "My Complaints") {
-                return MyComplaintsScreen();
+                return MyComplaintsScreen(usernamemodelObj: usernamemodelObj);
               } else if (actionTitle == "Carbon Calculator") {
-                return CarbonCalculatorScreen();
+                return CarbonCalculatorScreen(
+                  usernamemodelObj: usernamemodelObj,
+                );
               } else if (actionTitle == "Waste Advisor") {
-                return WasteDisposalApp();
+                return WasteDisposalHome(usernamemodelObj: usernamemodelObj);
               } else if (actionTitle == "Buy Eco Products") {
-                return EcoMarketplaceScreen(); // create this screen separately
+                return EcoMarketplaceScreen(
+                  usernamemodelObj: usernamemodelObj,
+                ); // create this screen separately
               } else if (actionTitle == "Sell Eco Products") {
-                return SellerDashboard(); // seller panel
+                return SellerDashboard(
+                  usernamemodelObj: usernamemodelObj,
+                ); // seller panel
               } else {
-                return ComplaintScreen();
+                return ComplaintScreen(usernamemodelObj: usernamemodelObj);
               }
             },
           ),
@@ -196,6 +209,7 @@ class _UserhomeScreenState extends State {
 
   @override
   Widget build(BuildContext context) {
+    log("useremail in userhome screen");
     DateTime now = DateTime.now();
     String date = DateFormat('MMMM d, yyyy').format(now);
     String time = DateFormat('h:mm a').format(now);
@@ -268,7 +282,9 @@ class _UserhomeScreenState extends State {
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (context) {
-                    return const NotificationScreen();
+                    return CitizenNotificationScreen(
+                      usernamemodelObj: usernamemodelObj,
+                    );
                   },
                 ),
               );
@@ -290,7 +306,7 @@ class _UserhomeScreenState extends State {
           ),
         ],
       ),
-      drawer: const UserdashboardDrawer(),
+      drawer: UserdashboardDrawer(usernamemodelObj: usernamemodelObj),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -327,7 +343,7 @@ class _UserhomeScreenState extends State {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Hello, $username 👋",
+                      "Hello, ${usernamemodelObj.username} 👋",
                       style: GoogleFonts.inter(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -359,29 +375,29 @@ class _UserhomeScreenState extends State {
                 children: [
                   makeWeatherCard(
                     title: "AQI",
-                    value: "42",
+                    value: "71",
                     info: "Good",
                     statusColor: const Color(0xFF4CAF50),
                     icon: FontAwesomeIcons.wind,
                   ),
                   makeWeatherCard(
                     title: "Temperature",
-                    value: "24°C",
-                    info: "Feels 26°C",
+                    value: "28°C",
+                    info: "Feels 29°C",
                     statusColor: const Color(0xFFFF9800),
                     icon: FontAwesomeIcons.temperatureHalf,
                     size: 22,
                   ),
                   makeWeatherCard(
                     title: "Humidity",
-                    value: "65%",
+                    value: "63%",
                     info: "Normal",
                     statusColor: const Color(0xFF2196F3),
                     icon: FontAwesomeIcons.droplet,
                   ),
                   makeWeatherCard(
                     title: "CO2 Level",
-                    value: "380",
+                    value: "425",
                     info: "Low",
                     statusColor: const Color(0xFF757575),
                     icon: FontAwesomeIcons.smog,
@@ -422,7 +438,7 @@ class _UserhomeScreenState extends State {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            "Partly Cloudy",
+                            "Partly Sunny",
                             style: GoogleFonts.inter(
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
@@ -536,6 +552,19 @@ class _UserhomeScreenState extends State {
             ],
           ),
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: Colors.lightGreen,
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) {
+                return ForumScreen(usernamemodelObj: usernamemodelObj);
+              },
+            ),
+          );
+        },
+        child: FaIcon(FontAwesomeIcons.comments, color: Colors.white, size: 24),
       ),
     );
   }

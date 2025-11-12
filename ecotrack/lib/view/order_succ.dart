@@ -1,26 +1,14 @@
 import 'package:flutter/material.dart';
 import 'dart:math';
 
+import '../model/usernamemodel.dart';
 import './marketplace.dart';
-
-void main() {
-  runApp(const EcoOrderApp());
-}
-
-class EcoOrderApp extends StatelessWidget {
-  const EcoOrderApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: OrderSuccessScreen(),
-    );
-  }
-}
+import 'myordershistory.dart'; // 🔥 NEW: Import MyOrdersHistoryScreen
 
 class OrderSuccessScreen extends StatelessWidget {
-  const OrderSuccessScreen({super.key});
+  Usernamemodel? usernamemodelObj;
+
+  OrderSuccessScreen({super.key, required this.usernamemodelObj});
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +100,17 @@ class OrderSuccessScreen extends StatelessWidget {
                         ],
                       ),
                       child: ElevatedButton.icon(
-                        onPressed: () {},
+                        // 🔥 MODIFIED: Navigate to MyOrdersHistoryScreen and pass user object
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder:
+                                  (context) => MyOrdersHistoryScreen(
+                                    usernamemodelObj: usernamemodelObj,
+                                  ),
+                            ),
+                          );
+                        },
                         icon: const Icon(Icons.inventory_2_outlined),
                         label: const Text(
                           'View My Orders',
@@ -140,11 +138,15 @@ class OrderSuccessScreen extends StatelessWidget {
                       height: 55,
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          Navigator.push(
-                            context,
+                          Navigator.of(context).pushAndRemoveUntil(
                             MaterialPageRoute(
-                              builder: (context) => EcoMarketplaceScreen(),
+                              builder: (context) {
+                                return EcoMarketplaceScreen(
+                                  usernamemodelObj: usernamemodelObj,
+                                );
+                              },
                             ),
+                            (route) => false,
                           );
                         },
                         icon: Icon(Icons.store_outlined, color: primaryGreen),
@@ -218,7 +220,9 @@ class _ConfettiSuccessIconState extends State<ConfettiSuccessIcon>
             )
             ..addListener(() {
               setState(() {
-                particles.forEach((p) => p.update());
+                for (var p in particles) {
+                  p.update();
+                }
               });
             })
             ..repeat();
@@ -243,7 +247,7 @@ class _ConfettiSuccessIconState extends State<ConfettiSuccessIcon>
             child: Container(
               width: 120,
               height: 120,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
                 boxShadow: [

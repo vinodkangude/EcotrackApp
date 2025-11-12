@@ -1,32 +1,15 @@
+import 'package:ecotrack/model/usernamemodel.dart';
+import 'package:ecotrack/view/userdashboard_drawer.dart';
+import 'package:ecotrack/view/userhome_screen.dart';
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const WasteDisposalApp());
-}
-
-class WasteDisposalApp extends StatelessWidget {
-  const WasteDisposalApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Waste Disposal Advisor',
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        fontFamily: 'Roboto',
-        useMaterial3: true,
-      ),
-      home: const WasteDisposalHome(),
-    );
-  }
-}
-
 class WasteDisposalHome extends StatefulWidget {
-  const WasteDisposalHome({super.key});
+  Usernamemodel? usernamemodelObj;
+  WasteDisposalHome({super.key, this.usernamemodelObj});
 
   @override
-  State<WasteDisposalHome> createState() => _WasteDisposalHomeState();
+  State<WasteDisposalHome> createState() =>
+      _WasteDisposalHomeState(usernamemodelObj);
 }
 
 class ChatMessage {
@@ -46,6 +29,8 @@ class ChatMessage {
 }
 
 class _WasteDisposalHomeState extends State<WasteDisposalHome> {
+  final Usernamemodel? usernamemodelObj;
+  _WasteDisposalHomeState(this.usernamemodelObj);
   final TextEditingController _searchController = TextEditingController();
   final List<ChatMessage> _messages = [];
   final ScrollController _scrollController = ScrollController();
@@ -165,15 +150,19 @@ class _WasteDisposalHomeState extends State<WasteDisposalHome> {
         backgroundColor: const Color(0xFF4CAF50),
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.recycling, size: 24),
-            ),
-            const SizedBox(width: 12),
+            // IconButton(
+            //   onPressed: () {
+            //     Navigator.of(context).push(
+            //       MaterialPageRoute(
+            //         builder: (context) {
+            //           return UserhomeScreen(usernamemodelObj: usernamemodelObj);
+            //         },
+            //       ),
+            //     );
+            //   },
+            //   // icon: const Icon(Icons.arrow_back, color: Colors.white),
+            // ),
+            // const SizedBox(width: 12),
             const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -186,6 +175,15 @@ class _WasteDisposalHomeState extends State<WasteDisposalHome> {
                   style: TextStyle(fontSize: 12, color: Colors.white70),
                 ),
               ],
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.recycling, size: 24),
             ),
           ],
         ),

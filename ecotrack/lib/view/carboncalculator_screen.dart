@@ -1,10 +1,12 @@
+import 'package:ecotrack/model/usernamemodel.dart';
 import 'package:flutter/material.dart';
 import 'dart:ui'; // Needed for ImageFilter
 
 import '../controller/carboncalculator_controller.dart';
 
 class CarbonCalculatorScreen extends StatefulWidget {
-  const CarbonCalculatorScreen({super.key});
+  Usernamemodel usernamemodelObj;
+  CarbonCalculatorScreen({super.key, required this.usernamemodelObj});
 
   @override
   State<CarbonCalculatorScreen> createState() => _CarbonCalculatorScreenState();
@@ -19,6 +21,10 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
   void initState() {
     super.initState();
     _controller = CarbonCalculatorController();
+    String userEmail =
+        widget.usernamemodelObj!.email ?? ''; // Replace with actual user email
+    _controller.setUserEmail(userEmail);
+
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
@@ -35,6 +41,249 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
     _animationController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveCarbonFootprintAndAwardPoints() async {
+    if (!_controller.isCalculated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: const [
+              Icon(Icons.warning, color: Colors.white),
+              SizedBox(width: 12),
+              Text('Please calculate your footprint first!'),
+            ],
+          ),
+          backgroundColor: Colors.orange.shade600,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+      return;
+    }
+
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder:
+          (context) => Center(
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Saving your footprint...'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+    );
+
+    // Save and get points
+    final result = await _controller.saveCarbonFootprintWithPoints();
+
+    // Close loading dialog
+    if (mounted) Navigator.pop(context);
+
+    if (result['success']) {
+      // Show success dialog with points earned
+      _showPointsEarnedDialog(
+        points: result['points'],
+        message: result['message'],
+        improvement: result['improvement'],
+      );
+    } else {
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(child: Text(result['message'])),
+            ],
+          ),
+          backgroundColor: Colors.red.shade600,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  void _showPointsEarnedDialog({
+    required int points,
+    required String message,
+    required String improvement,
+  }) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder:
+          (context) => Dialog(
+            backgroundColor: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Colors.green.shade400, Colors.teal.shade500],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.green.withOpacity(0.4),
+                    blurRadius: 30,
+                    offset: const Offset(0, 15),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Animated trophy icon
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 800),
+                    builder: (context, value, child) {
+                      return Transform.scale(
+                        scale: value,
+                        child: Transform.rotate(
+                          angle: value * 0.2,
+                          child: Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.white.withOpacity(0.5),
+                                  blurRadius: 20,
+                                  spreadRadius: 5,
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              Icons.emoji_events,
+                              size: 60,
+                              color: Colors.amber.shade600,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  // Congratulations text
+                  const Text(
+                    'Congratulations!',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Points earned
+                  TweenAnimationBuilder<int>(
+                    tween: IntTween(begin: 0, end: points),
+                    duration: const Duration(milliseconds: 1000),
+                    builder: (context, value, child) {
+                      return Text(
+                        '+$value',
+                        style: const TextStyle(
+                          fontSize: 56,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          shadows: [
+                            Shadow(
+                              blurRadius: 10.0,
+                              color: Colors.black26,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const Text(
+                    'Eco Points Earned!',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  // Message container
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.3),
+                        width: 2,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          message,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          improvement,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.white,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  // Close button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.green.shade700,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Awesome! 🎉',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+    );
   }
 
   @override
@@ -730,14 +979,11 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
   Widget _buildBottomButtons() {
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 10.0,
-          sigmaY: 10.0,
-        ), // Strong frosted glass effect for bottom sheet
+        filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.8), // Semi-transparent white
+            color: Colors.white.withOpacity(0.8),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.15),
@@ -753,7 +999,7 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Calculate Button - Shows result in popup
+              // Calculate Button
               Container(
                 width: double.infinity,
                 height: 56,
@@ -764,9 +1010,7 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.green.withOpacity(
-                        0.5,
-                      ), // Stronger shadow for "lift"
+                      color: Colors.green.withOpacity(0.5),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -792,7 +1036,6 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
                             ),
                           ),
                         ],
@@ -802,9 +1045,71 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
                 ),
               ),
               const SizedBox(height: 12),
+
+              // 🎯 NEW: Save & Earn Points Button
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 300),
+                opacity: _controller.isCalculated ? 1.0 : 0.6,
+                child: Container(
+                  width: double.infinity,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors:
+                          _controller.isCalculated
+                              ? [Colors.amber.shade500, Colors.orange.shade600]
+                              : [Colors.grey.shade300, Colors.grey.shade400],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            _controller.isCalculated
+                                ? Colors.amber.withOpacity(0.4)
+                                : Colors.grey.withOpacity(0.2),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap:
+                          _controller.isCalculated
+                              ? _saveCarbonFootprintAndAwardPoints
+                              : null,
+                      child: Center(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Icon(
+                              Icons.emoji_events,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Save & Earn Points',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
               // View Report Button
               AnimatedOpacity(
-                duration: const Duration(milliseconds: 300), // Animate opacity
+                duration: const Duration(milliseconds: 300),
                 opacity: _controller.isCalculated ? 1.0 : 0.6,
                 child: Container(
                   width: double.infinity,
@@ -850,7 +1155,6 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
                                 color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
                               ),
                             ),
                           ],
@@ -861,6 +1165,7 @@ class _CarbonCalculatorScreenState extends State<CarbonCalculatorScreen>
                 ),
               ),
               const SizedBox(height: 12),
+
               // Reset Button
               Container(
                 width: double.infinity,

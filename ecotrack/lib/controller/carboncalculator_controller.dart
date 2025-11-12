@@ -1,82 +1,133 @@
 import 'package:flutter/material.dart';
-
+import '../model/carbon_footprint_points_model.dart';
 import '../model/carbonfootprint_model.dart';
 
-//import '../../model/carbonfootprint_model.dart';
-
 class CarbonCalculatorController extends ChangeNotifier {
-  final CarbonFootprintModel _model = CarbonFootprintModel();
+  final CarbonFootprintModel model = CarbonFootprintModel();
+  final CarbonFootprintPointsModel pointsModel = CarbonFootprintPointsModel();
 
-  CarbonFootprintModel get model => _model;
+  bool isCalculated = false;
+  String? userEmail; // Store user email
 
-  void updateTransportMode(String mode) {
-    _model.transportMode = mode;
+  // Getters from model
+  double get totalFootprint => model.totalCarbonFootprint;
+  String get level => model.footprintLevel;
+  String get message => model.footprintMessage;
+  Color get color => model.footprintColor;
+  List<Color> get gradient => model.footprintGradient;
+  Map<String, double> get breakdown => model.emissionBreakdown;
+
+  // Set user email (call this when controller is initialized)
+  void setUserEmail(String email) {
+    userEmail = email;
     notifyListeners();
   }
 
-  void updateDailyDistance(double distance) {
-    _model.dailyDistanceKm = distance;
+  // Update methods
+  void updateTransportMode(String value) {
+    model.transportMode = value;
     notifyListeners();
   }
 
-  void updateElectricity(double kwh) {
-    _model.monthlyElectricityKwh = kwh;
+  void updateDailyDistance(double value) {
+    model.dailyDistanceKm = value;
     notifyListeners();
   }
 
-  void updateCookingFuel(String fuel) {
-    _model.cookingFuel = fuel;
+  void updateElectricity(double value) {
+    model.monthlyElectricityKwh = value;
     notifyListeners();
   }
 
-  void updateDietPreference(String diet) {
-    _model.dietPreference = diet;
+  void updateCookingFuel(String value) {
+    model.cookingFuel = value;
     notifyListeners();
   }
 
-  void updateShopping(double amount) {
-    _model.monthlyShopping = amount;
+  void updateDietPreference(String value) {
+    model.dietPreference = value;
     notifyListeners();
   }
 
-  void updateWaste(double kg) {
-    _model.monthlyWasteKg = kg;
+  void updateWaste(double value) {
+    model.monthlyWasteKg = value;
     notifyListeners();
   }
 
-  void resetCalculator() {
-    _model.reset();
-    _isCalculated = false;
-    notifyListeners();
-  }
-
-  // Calculation state
-  bool _isCalculated = false;
-  bool get isCalculated => _isCalculated;
-
-  // Calculate and store results
-  double? _calculatedFootprint;
-  String? _calculatedLevel;
-  String? _calculatedMessage;
-  Color? _calculatedColor;
-  List<Color>? _calculatedGradient;
-  Map<String, double>? _calculatedBreakdown;
-
+  // Calculate footprint
   void calculateFootprint() {
-    _calculatedFootprint = _model.totalCarbonFootprint;
-    _calculatedLevel = _model.footprintLevel;
-    _calculatedMessage = _model.footprintMessage;
-    _calculatedColor = _model.footprintColor;
-    _calculatedGradient = _model.footprintGradient;
-    _calculatedBreakdown = Map.from(_model.emissionBreakdown);
-    _isCalculated = true;
+    isCalculated = true;
     notifyListeners();
   }
 
-  double get totalFootprint => _calculatedFootprint ?? 0;
-  String get level => _calculatedLevel ?? 'Not Calculated';
-  String get message => _calculatedMessage ?? 'Click Calculate to see results';
-  Color get color => _calculatedColor ?? Colors.grey;
-  List<Color> get gradient => _calculatedGradient ?? [Colors.grey, Colors.grey];
-  Map<String, double> get breakdown => _calculatedBreakdown ?? {};
+  // ============================================================
+  // 🎯 SAVE CARBON FOOTPRINT AND AWARD POINTS
+  // ============================================================
+  Future<Map<String, dynamic>> saveCarbonFootprintWithPoints() async {
+    if (!isCalculated) {
+      return {
+        'success': false,
+        'message': 'Please calculate your footprint first!',
+        'points': 0,
+      };
+    }
+
+    if (userEmail == null || userEmail!.isEmpty) {
+      return {
+        'success': false,
+        'message': 'User email not found. Please login again.',
+        'points': 0,
+      };
+    }
+
+    try {
+      print('💾 Saving carbon footprint data...');
+      print('👤 User: $userEmail');
+      print('📊 Total Footprint: ${totalFootprint.toStringAsFixed(1)} kg CO₂');
+
+      // Calculate points
+      int points = pointsModel.calculatePointsFromFootprint(totalFootprint);
+      print('🏆 Points to be awarded: $points');
+
+      // Add points to citizen
+      bool success = await pointsModel.addCarbonFootprintPoints(
+        citizenEmail: userEmail!,
+        carbonFootprint: totalFootprint,
+      );
+
+      if (success) {
+        return {
+          'success': true,
+          'message': pointsModel.getPointsDescription(totalFootprint),
+          'points': points,
+          'improvement': pointsModel.getImprovementMessage(totalFootprint),
+        };
+      } else {
+        return {
+          'success': false,
+          'message': 'Failed to save data. Please try again.',
+          'points': 0,
+        };
+      }
+    } catch (e) {
+      print('❌ Error saving carbon footprint: $e');
+      return {
+        'success': false,
+        'message': 'Error: ${e.toString()}',
+        'points': 0,
+      };
+    }
+  }
+
+  // Reset calculator
+  void resetCalculator() {
+    model.reset();
+    isCalculated = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
 }

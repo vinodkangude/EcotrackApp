@@ -1,8 +1,13 @@
+import 'package:ecotrack/view/change_pass.dart';
 import 'package:ecotrack/view/editprofile_screen.dart';
+import 'package:ecotrack/view/userhome_screen.dart';
 import 'package:flutter/material.dart';
 
+import '../model/usernamemodel.dart';
+
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({Key? key}) : super(key: key);
+  Usernamemodel? usernamemodelObj;
+  SettingsPage({super.key, required this.usernamemodelObj});
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +18,7 @@ class SettingsPage extends StatelessWidget {
           children: [
             // Header
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.only(left: 5, top: 10, bottom: 10),
               decoration: BoxDecoration(
                 color: const Color(0xFF00A67E),
                 boxShadow: [
@@ -26,25 +31,18 @@ class SettingsPage extends StatelessWidget {
               ),
               child: Row(
                 children: [
+                  IconButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    icon: Icon(Icons.arrow_back, color: Colors.white),
+                  ),
                   const Text(
                     'Settings',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.settings,
-                      color: Colors.white,
-                      size: 20,
                     ),
                   ),
                 ],
@@ -71,7 +69,7 @@ class SettingsPage extends StatelessWidget {
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (context) {
-                                  return EditProfilePage();
+                                  return EditProfilePage(usernamemodelObj: usernamemodelObj!);
                                 },
                               ),
                             );
@@ -82,7 +80,15 @@ class SettingsPage extends StatelessWidget {
                           icon: Icons.lock_outline,
                           title: 'Change Password',
                           subtitle: 'Update your account password',
-                          onTap: () {},
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) {
+                                  return ChangePasswordScreen();
+                                },
+                              ),
+                            );
+                          },
                         ),
 
                         _buildDivider(),
@@ -190,45 +196,42 @@ class SettingsPage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.arrow_back, color: Color(0xFF00A67E), size: 20),
-                    SizedBox(width: 8),
-                    Text(
-                      'Back to Profile',
-                      style: TextStyle(
-                        color: Color(0xFF00A67E),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(
+                        builder: (context) {
+                          return UserhomeScreen(
+                            usernamemodelObj: usernamemodelObj,
+                          );
+                        },
                       ),
-                    ),
-                  ],
+                      (route) => false,
+                    );
+                  },
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.arrow_back,
+                        color: Color(0xFF00A67E),
+                        size: 20,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Back to Dashboard',
+                        style: TextStyle(
+                          color: Color(0xFF00A67E),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00A67E),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Save Settings',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),

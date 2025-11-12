@@ -1,78 +1,10 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../model/usernamemodel.dart';
 import 'delivery_Address_screen.dart';
 import 'order_succ.dart';
-
-// Placeholder Enums and Screens to make the code runnable.
-// NOTE: You must ensure 'delivery_Address_screen.dart' and 'razorPayment.dart'
-// contain the necessary definitions for AddressType and PaymentScreen.
-
-//enum AddressType { home, office, other }
-
-// Placeholder screen for the payment process (from razorPayment.dart)
-// class PaymentScreen extends StatelessWidget {
-//   final String productName;
-//   final String productImage;
-//   final double totalPrice;
-//   final int quantity;
-//   final double basePrice;
-//   final String customerName;
-//   final String customerMobile;
-//   final String deliveryAddress;
-//   final AddressType addressType;
-//   final String deliveryInstructions;
-
-//   const PaymentScreen({
-//     super.key,
-//     required this.productName,
-//     required this.productImage,
-//     required this.totalPrice,
-//     required this.quantity,
-//     required this.basePrice,
-//     required this.customerName,
-//     required this.customerMobile,
-//     required this.deliveryAddress,
-//     required this.addressType,
-//     required this.deliveryInstructions,
-//   });
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: AppBar(
-//         title: const Text('Payment Gateway'),
-//         backgroundColor: Colors.green.shade100,
-//       ),
-//       body: Center(child: Text('Paying ₹${totalPrice.toStringAsFixed(2)} for $productName')),
-//     );
-//   }
-// }
-
-// void main() {
-//   // Example data to launch the OrderSummaryScreen directly
-//   const exampleOrder = OrderSummaryScreen(
-//     productName: 'Organic Compost 5kg',
-//     productImage: 'https://5.imimg.com/data5/SELLER/Default/2023/11/361907764/JP/HF/BQ/182617830/urea-fertilizer-500x500.jpg',
-//     totalPrice: 617.0, // This value is recalculated inside the State
-//     quantity: 2,
-//     basePrice: 299.0, // price per item (299 * 2 = 598)
-//     customerName: 'Rahul Sharma',
-//     customerMobile: '+91 98765 43210',
-//     deliveryAddress: 'A-204, Green Valley Apartments\nMG Road, Sector 15\nMumbai, Maharashtra - 400001',
-//     addressType: AddressType.home,
-//     deliveryInstructions: 'Leave package with security if no answer.',
-//   );
-
-//   runApp(
-//     MaterialApp(
-//       debugShowCheckedModeBanner: false,
-//       title: 'Order Summary',
-//       theme: ThemeData(primarySwatch: Colors.green, fontFamily: 'Poppins'),
-//       home: exampleOrder,
-//     ),
-//   );
-// }
 
 class OrderSummaryScreen extends StatefulWidget {
   final String productName;
@@ -86,8 +18,12 @@ class OrderSummaryScreen extends StatefulWidget {
   final String deliveryAddress;
   final AddressType addressType;
   final String deliveryInstructions;
+  final String sellerEmail;
+  final String productId; // 🔥 FIX 1: Added productId
 
-  const OrderSummaryScreen({
+  Usernamemodel? usernamemodelObj;
+
+  OrderSummaryScreen({
     super.key,
     required this.productName,
     required this.productImage,
@@ -99,14 +35,27 @@ class OrderSummaryScreen extends StatefulWidget {
     required this.deliveryAddress,
     required this.addressType,
     required this.deliveryInstructions,
+    required this.usernamemodelObj,
+    required this.sellerEmail,
+    required this.productId, // 🔥 FIX 2: Required productId in constructor
   });
 
   @override
-  State<OrderSummaryScreen> createState() => _OrderSummaryScreenState();
+  State<OrderSummaryScreen> createState() =>
+      _OrderSummaryScreenState(usernamemodelObj);
 }
 
 class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
+  Usernamemodel? usernamemodelObj;
+  _OrderSummaryScreenState(this.usernamemodelObj);
   late Razorpay _razorpay;
+
+  // Calculated properties based on widget data
+  double get deliveryCharges => 49.0;
+  double get ecoDiscount => 30.0;
+  double get subtotal => widget.basePrice * widget.quantity;
+  double get grandTotal => subtotal + deliveryCharges - ecoDiscount;
+
   @override
   void initState() {
     super.initState();
@@ -122,10 +71,92 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
     _razorpay.clear();
   }
 
+  // 🔥 NEW/UPDATED: Method to decrement product stock
+  // order_summary.dart (in _OrderSummaryScreenState)
+
+  Future<void> _decrementStock() async {
+    // 1. productId ची व्हॅल्यू तपासा
+    if (widget.productId == null || widget.productId.isEmpty) {
+      debugPrint("❌ CRITICAL: Product ID is missing. Cannot decrement stock.");
+      return;
+    }
+
+    final productRef = FirebaseFirestore.instance
+        .collection('products')
+        .doc(widget.productId); // हा डॉक्यूमेंट ID आहे
+
+    try {
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        final docSnapshot = await transaction.get(productRef);
+        if (!docSnapshot.exists) {
+          throw Exception("Product not found for stock update.");
+        }
+
+        // 2. 'productStock' फील्डचे नाव Firebase Console मध्ये तपासा
+        final currentStock =
+            (docSnapshot.data()?['productStock'] as num?)?.toInt() ?? 0;
+        final newStock = currentStock - widget.quantity;
+
+        if (newStock < 0) {
+          throw Exception(
+            "Stock quantity mismatch. Order size exceeds current stock.",
+          );
+        }
+
+        // 3. 'productStock' फील्ड अपडेट करा
+        transaction.update(productRef, {'productStock': newStock});
+      });
+
+      debugPrint(
+        "✅ Product stock decremented successfully. New Stock: ${widget.quantity} items less.",
+      );
+    } catch (e) {
+      debugPrint("❌ Failed to decrement stock for ${widget.productId}: $e");
+      // जर येथे 'PERMISSION_DENIED' एरर येत असेल, तर Firebase Security Rules तपासा.
+    }
+  }
+
+  // 🔥 FIX: Saving 'userEmail' instead of 'userId'
+  Future<void> _saveOrderToFirebase() async {
+    if (usernamemodelObj?.email == null || usernamemodelObj!.email!.isEmpty) {
+      debugPrint("❌ Error: User Email is missing. Cannot save order.");
+      return;
+    }
+
+    final String orderId =
+        'ECO-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
+
+    final orderData = {
+      'orderId': orderId,
+      'userEmail': usernamemodelObj!.email, // 🔥 FIX: Saving user's email
+      'sellerEmail': widget.sellerEmail,
+      'productName': widget.productName,
+      'productImage': widget.productImage,
+      'totalPrice': grandTotal,
+      'quantity': widget.quantity,
+      'basePrice': widget.basePrice,
+      'customerName': widget.customerName,
+      'customerMobile': widget.customerMobile,
+      'deliveryAddress': widget.deliveryAddress,
+      'addressType': widget.addressType.name,
+      'deliveryInstructions': widget.deliveryInstructions,
+      'orderStatus': 'In Progress', // Initial status
+      'createdAt': FieldValue.serverTimestamp(),
+      'productId': widget.productId, // Saving productId for tracking
+    };
+
+    try {
+      await FirebaseFirestore.instance.collection('orders').add(orderData);
+      debugPrint("✅ Order saved successfully to 'orders' collection: $orderId");
+    } catch (e) {
+      debugPrint('❌ Error saving order: $e');
+    }
+  }
+
   void openCheckout() {
     var options = {
       'key': 'rzp_test_1DP5mmOlF5G5ag', // ⚠️ Dummy test key
-      'amount': grandTotal * 100, // in paise = ₹500
+      'amount': grandTotal * 100, // in paise
       'name': 'EcoTrack AI',
       'description': 'Eco Product Purchase',
       'prefill': {'contact': '9697718585', 'email': 'testuser@gmail.com'},
@@ -140,29 +171,31 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
   }
 
   void _handlePaymentSuccess(PaymentSuccessResponse response) {
+    // 1. Save the order record
+    _saveOrderToFirebase();
+    // 2. Decrement the product stock
+    _decrementStock();
+
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => OrderSuccessScreen()),
+      MaterialPageRoute(
+        builder:
+            (context) => OrderSuccessScreen(usernamemodelObj: usernamemodelObj),
+      ),
     );
   }
 
   void _handlePaymentError(PaymentFailureResponse response) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text("Payment Failed ❌")));
+    ).showSnackBar(const SnackBar(content: Text("Payment Failed ❌")));
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text("External Wallet Selected")));
+    ).showSnackBar(const SnackBar(content: Text("External Wallet Selected")));
   }
-
-  // Calculated properties based on widget data
-  double get deliveryCharges => 49.0;
-  double get ecoDiscount => 30.0;
-  double get subtotal => widget.basePrice * widget.quantity;
-  double get grandTotal => subtotal + deliveryCharges - ecoDiscount;
 
   @override
   Widget build(BuildContext context) {
@@ -182,9 +215,7 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                     const SizedBox(height: 24),
                     _buildGlossyCard(child: _buildProductDetailsCard()),
                     const SizedBox(height: 16),
-                    _buildGlossyCard(
-                      child: _buildDeliveryAddressCard(),
-                    ), // NOW CORRECT
+                    _buildGlossyCard(child: _buildDeliveryAddressCard()),
                     const SizedBox(height: 16),
                     _buildGlossyCard(child: _buildPriceBreakdownCard()),
                     const SizedBox(height: 16),
@@ -308,9 +339,12 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  const Text(
                     'Premium quality organic fertilizer', // Placeholder description
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                    style: TextStyle(
+                      color: Color.fromARGB(255, 117, 117, 117),
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -318,7 +352,9 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                     children: [
                       Text(
                         'Qty: ${widget.quantity}',
-                        style: TextStyle(color: Colors.grey.shade600),
+                        style: const TextStyle(
+                          color: Color.fromARGB(255, 117, 117, 117),
+                        ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -329,10 +365,10 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
                           color: Colors.green.shade100,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(
+                        child: const Text(
                           'Compost', // Placeholder category
                           style: TextStyle(
-                            color: Colors.green.shade800,
+                            color: Color(0xFF2E7D32),
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
@@ -359,7 +395,6 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
     );
   }
 
-  // CORRECTED: This method is now inside the State class
   Widget _buildDeliveryAddressCard() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -594,7 +629,7 @@ class _PriceRow extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------
-// Animated Background Classes (No changes made here)
+// Animated Background Classes (No functional changes)
 // ------------------------------------------------------------------
 
 class AnimatedBubbleBackground extends StatefulWidget {

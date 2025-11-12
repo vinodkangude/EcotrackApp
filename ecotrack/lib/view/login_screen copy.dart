@@ -440,12 +440,12 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
                                 child: InkWell(
                                   onTap: () {
                                     //  UserhomeScreen navigation
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => UserhomeScreen(),
-                                      ),
-                                    );
+                                    // Navigator.push(
+                                    //   context,
+                                    //   MaterialPageRoute(
+                                    //     builder: (context) => UserhomeScreen(),
+                                    //   ),
+                                    // );
                                   },
                                   borderRadius: BorderRadius.circular(14),
                                   child: Center(

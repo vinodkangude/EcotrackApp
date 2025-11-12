@@ -1,20 +1,37 @@
-import 'package:ecotrack/view/forgot_password_screen.dart';
+import 'dart:developer';
+
+import 'package:ecotrack/model/usernamemodel.dart';
+import 'package:ecotrack/view/forgot_password_screen copy.dart';
 import 'package:ecotrack/view/signup_screen.dart';
 import 'package:ecotrack/view/userhome_screen.dart';
 import 'package:ecotrack/view/worker_dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../controller/workerprofilecontroller.dart';
+import '../model/workermodel.dart';
+import 'customsnackbar.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
-  State createState() => _LoginScreenState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State with TickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen>
+    with TickerProviderStateMixin {
   bool notShowPass = true;
   int selectedRoleIndex = 0;
+  // State for loading indicator
+  bool _isLoading = false;
+
+  DocumentSnapshot<Map<String, dynamic>>? data;
+
+  final FirebaseAuth _firebaseAuthObj = FirebaseAuth.instance;
+  FirebaseFirestore firebaseFirestoreObj = FirebaseFirestore.instance;
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -27,21 +44,29 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
     {
       'name': 'Citizen',
       'icon': Icons.person_outline,
-      'color': Color(0xFF43A047),
-      'gradient': [Color(0xFF2E7D32), Color(0xFF43A047), Color(0xFF66BB6A)],
+      'color': const Color(0xFF43A047),
+      'gradient': const [
+        Color(0xFF2E7D32),
+        Color(0xFF43A047),
+        Color(0xFF66BB6A),
+      ],
     },
     {
       'name': 'Worker',
       'icon': Icons.engineering_outlined,
-      'color': Color(0xFF1976D2),
-      'gradient': [Color(0xFF1565C0), Color(0xFF1976D2), Color(0xFF42A5F5)],
+      'color': const Color(0xFF1976D2),
+      'gradient': const [
+        Color(0xFF1565C0),
+        Color(0xFF1976D2),
+        Color(0xFF42A5F5),
+      ],
     },
-    {
-      'name': 'Admin',
-      'icon': Icons.admin_panel_settings_outlined,
-      'color': Color(0xFFE53935),
-      'gradient': [Color(0xFFD32F2F), Color(0xFFE53935), Color(0xFFEF5350)],
-    },
+    // {
+    // 	'name': 'Admin',
+    // 	'icon': Icons.admin_panel_settings_outlined,
+    // 	'color': const Color(0xFFE53935),
+    // 	'gradient': const [Color(0xFFD32F2F), Color(0xFFE53935), Color(0xFFEF5350)],
+    // },
   ];
 
   @override
@@ -80,13 +105,13 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeInOut,
             left:
-                (MediaQuery.of(context).size.width - 120) /
-                    3 *
+                (MediaQuery.of(context).size.width - 50) /
+                    2 *
                     selectedRoleIndex +
                 4,
             top: 4,
             child: Container(
-              width: (MediaQuery.of(context).size.width - 80) / 3 - 8,
+              width: (MediaQuery.of(context).size.width - 180) / 2,
               height: 50,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -109,6 +134,8 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
               return Expanded(
                 child: GestureDetector(
                   onTap: () {
+                    _emailController.clear();
+                    _passwordController.clear();
                     setState(() {
                       selectedRoleIndex = index;
                     });
@@ -145,6 +172,147 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
     );
   }
 
+  // --- Login Logic Implementation ---
+  Future<void> _loginUser() async {
+    if (_emailController.text.trim().isEmpty ||
+        _passwordController.text.trim().isEmpty) {
+      CustomSnackbar().showCustomSnackbar(
+        context,
+        "Please enter both email and password.",
+        bgColor: Colors.red,
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // 1. Determine the expected role and collection name
+      String email = _emailController.text.trim();
+      String expectedRole = roles[selectedRoleIndex]['name'];
+      String collectionName =
+          expectedRole == "Citizen" ? "citizens" : "workers";
+
+      // 2. Authenticate the user with Firebase Auth
+      //    (If this fails, the catch block will handle it)
+      await _firebaseAuthObj.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+
+      // 3. Fetch the user's role document from the EXPECTED collection (e.g., 'workers')
+      DocumentSnapshot<Map<String, dynamic>>? data;
+      try {
+        data =
+            await firebaseFirestoreObj
+                .collection(collectionName)
+                .doc(_emailController.text.trim()) // Document is named by email
+                .get();
+      } catch (e) {
+        log("Error fetching data from $collectionName: $e");
+        // We let the logic below handle it as 'data not found'
+      }
+
+      // 4. Check for document existence AND role match
+      if (data != null && data.exists) {
+        String userRole = data['role'] as String;
+
+        if (userRole == expectedRole) {
+          log("$userRole login successful. Navigating...");
+
+          // Role matches: Navigate to the correct screen
+          if (userRole == 'Citizen') {
+            Usernamemodel usernamemodelobj = Usernamemodel(
+              email: data['email'],
+              username: data['fullName'],
+              role: data['role'],
+              phone: data['phone'],
+              // Ensure 'createdAt' handles Firebase Timestamp if it is not a String
+              createdAt: data['createdAt'].toString(),
+            );
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder:
+                    (context) =>
+                        UserhomeScreen(usernamemodelObj: usernamemodelobj),
+              ),
+              (route) => false, // Clear the stack
+            );
+          } else if (userRole == 'Worker') {
+            // *** Worker navigation is now handled correctly ***
+            WorkerProfileController workerController =
+                WorkerProfileController();
+            WorkerModel? workerModel = await workerController.fetchWorkerData(
+              email,
+            ); // <<< PASSES DYNAMIC EMAIL
+            if (workerModel != null) {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  // Pass the fetched WorkerModel to the dashboard
+                  builder:
+                      (context) =>
+                          WorkerDashboardScreen(workerModel: workerModel),
+                ),
+                (route) => false,
+              );
+            }
+          } else {
+            // Safety check for invalid role value
+            CustomSnackbar().showCustomSnackbar(
+              context,
+              "Unknown role detected in the database. Please contact support.",
+              bgColor: Colors.orange,
+            );
+            await _firebaseAuthObj.signOut();
+          }
+        } else {
+          // Role Mismatch: Auth successful, but they selected the wrong role on the screen
+          CustomSnackbar().showCustomSnackbar(
+            context,
+            "Account found, but role mismatch. You are registered as '$userRole'. Please select the correct role.",
+            bgColor: Colors.orange,
+          );
+          await _firebaseAuthObj.signOut();
+        }
+      } else {
+        // Data Inconsistency: Auth successful, but no document found in the *expected* collection.
+        CustomSnackbar().showCustomSnackbar(
+          context,
+          "No **$expectedRole** account data found. Please ensure you selected the correct role and have completed signup.",
+          bgColor: Colors.red,
+        );
+        await _firebaseAuthObj.signOut();
+      }
+    } on FirebaseAuthException catch (error) {
+      log(error.code);
+      log(error.message.toString());
+      // Firebase Auth specific errors (e.g., wrong password, user not found)
+      CustomSnackbar().showCustomSnackbar(
+        context,
+        error.message ?? "Authentication Failed",
+        bgColor: Colors.red,
+      );
+    } catch (e) {
+      // Catch all other potential errors
+      log("General login error: $e");
+      CustomSnackbar().showCustomSnackbar(
+        context,
+        "An unexpected error occurred. Please try again.",
+        bgColor: Colors.red,
+      );
+    } finally {
+      // Ensure loading state is reset after every attempt
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // --- UI Build Method ---
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -439,40 +607,29 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
                               child: Material(
                                 color: Colors.transparent,
                                 child: InkWell(
-                                  onTap: () {
-                                    //  Userhome
-                                    //Screen navigation
-                                    if (selectedRoleIndex == 0) {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder:
-                                              (context) => UserhomeScreen(),
-                                        ),
-                                      );
-                                    } else if (selectedRoleIndex == 1) {
-                                      // Worker home screen navigation
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder:
-                                              (context) =>
-                                                  WorkerDashboardScreen(),
-                                        ),
-                                      );
-                                    }
-                                  },
+                                  // Call the new login method
+                                  onTap: _isLoading ? null : _loginUser,
                                   borderRadius: BorderRadius.circular(14),
                                   child: Center(
-                                    child: Text(
-                                      "Sign In",
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
+                                    child:
+                                        _isLoading
+                                            ? const SizedBox(
+                                              height: 24,
+                                              width: 24,
+                                              child: CircularProgressIndicator(
+                                                color: Colors.white,
+                                                strokeWidth: 3,
+                                              ),
+                                            )
+                                            : Text(
+                                              "Sign In",
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 17,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                                letterSpacing: 0.5,
+                                              ),
+                                            ),
                                   ),
                                 ),
                               ),
@@ -483,11 +640,11 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
                             // Forgot Password
                             GestureDetector(
                               onTap: () {
-                                // Your ForgotPassword navigation
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => ForgotPassword(),
+                                    builder:
+                                        (context) => const ForgotPassword(),
                                   ),
                                 );
                               },
@@ -530,7 +687,8 @@ class _LoginScreenState extends State with TickerProviderStateMixin {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) => SignupScreen(),
+                                        builder:
+                                            (context) => const SignupScreen(),
                                       ),
                                     );
                                   },

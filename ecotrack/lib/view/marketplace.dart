@@ -1,44 +1,38 @@
+// Import necessary packages
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:ecotrack/view/userhome_screen.dart';
+import 'package:ecotrack/view/cart_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'dart:math' as math;
 
+import '../model/usernamemodel.dart';
+import 'myordershistory.dart';
 import 'product_details.dart';
 import 'sellerdashboard_screen.dart';
 
-void main() {
-  runApp(const EcoMarketplaceApp());
-}
+/// --------------------------------------------------------------------------
+/// 1. UPDATED Product Model
+/// --------------------------------------------------------------------------
 
-class EcoMarketplaceApp extends StatelessWidget {
-  const EcoMarketplaceApp({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primaryColor: const Color(0xFF2D5F3F),
-        scaffoldBackgroundColor: const Color(0xFFF5F9F5),
-      ),
-      home: const EcoMarketplaceScreen(),
-    );
-  }
-}
-
-// *UPDATED Product Model* to include fields for the detail screen
 class Product {
+  final String
+  id; // Added for unique identification and potential Firestore doc ID
   final String title;
   final String subtitle;
   final String category;
-  final double price; // Changed from String to double for detail screen logic
-  final double oldPrice; // Added for detail screen
-  final List<String> features; // Added for detail screen
-  final double rating; // Added for detail screen
-  final String storeName; // Added for detail screen
+  final double price;
+  final double oldPrice;
+  final List<String> features;
+  final double rating;
+  final String storeName;
+  final String sellerEmail; // 🔥 NEW: Added sellerEmail
   final IconData icon;
   final Color color;
   final String imageUrl;
 
   Product({
+    required this.id,
     required this.title,
     required this.subtitle,
     required this.category,
@@ -47,114 +41,101 @@ class Product {
     required this.features,
     required this.rating,
     required this.storeName,
+    required this.sellerEmail, // 🔥 NEW: Required sellerEmail
     required this.icon,
     required this.color,
     required this.imageUrl,
   });
+
+  // Helper factory constructor to map Firestore data to the Product model
+  factory Product.fromFirestore(DocumentSnapshot doc) {
+    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+
+    // Default icon and color if categories are unknown or data is missing
+    IconData defaultIcon = Icons.eco;
+    Color defaultColor = Colors.green;
+
+    // A simple, *local* mapping logic to assign an icon/color based on category
+    switch (data['productCategory']?.toString().toLowerCase()) {
+      case 'compost':
+        defaultIcon = Icons.eco;
+        defaultColor = Colors.green;
+        break;
+      case 'stationery':
+        defaultIcon = Icons.book;
+        defaultColor = Colors.blue;
+        break;
+      case 'kitchen':
+        defaultIcon = Icons.restaurant;
+        defaultColor = Colors.brown;
+        break;
+      case 'seeds':
+        defaultIcon = Icons.local_florist;
+        defaultColor = Colors.pink;
+        break;
+      case 'fashion':
+        defaultIcon = Icons.shopping_bag;
+        defaultColor = Colors.orange;
+        break;
+      case 'garden':
+        defaultIcon = Icons.light_mode;
+        defaultColor = Colors.amber;
+        break;
+    }
+
+    return Product(
+      id: doc.id,
+      title: data['productName'] ?? 'No Title',
+      subtitle: data['productDescription'] ?? 'No Description',
+      category: data['productCategory'] ?? 'Uncategorized',
+      price: (data['productPrice'] as num?)?.toDouble() ?? 0.0,
+      oldPrice:
+          (data['oldPrice'] as num?)?.toDouble() ??
+          (data['productPrice'] as num?)?.toDouble() ??
+          0.0,
+      features:
+          (data['features'] is List) ? List<String>.from(data['features']) : [],
+      rating: (data['rating'] as num?)?.toDouble() ?? 4.0,
+      storeName: data['storeName'] ?? 'EcoStore',
+      sellerEmail:
+          data['sellerEmail'] ??
+          'unknown_seller@ecotrack.com', // 🔥 Reading sellerEmail
+      icon: defaultIcon,
+      color: defaultColor,
+      imageUrl: data['productPhoto'] ?? 'https://via.placeholder.com/150',
+    );
+  }
 }
 
+/// --------------------------------------------------------------------------
+/// 2. EcoMarketplaceScreen State
+/// --------------------------------------------------------------------------
+
 class EcoMarketplaceScreen extends StatefulWidget {
-  const EcoMarketplaceScreen({Key? key}) : super(key: key);
+  Usernamemodel? usernamemodelObj;
+  EcoMarketplaceScreen({super.key, required this.usernamemodelObj});
 
   @override
-  State<EcoMarketplaceScreen> createState() => _EcoMarketplaceScreenState();
+  State<EcoMarketplaceScreen> createState() =>
+      _EcoMarketplaceScreenState(usernamemodelObj);
 }
 
 class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     with TickerProviderStateMixin {
+  Usernamemodel? usernamemodelObj;
+  _EcoMarketplaceScreenState(this.usernamemodelObj);
+
   late AnimationController _fabController;
   late AnimationController _shimmerController;
   late AnimationController _overlayController;
   bool _showOverlay = false;
+  bool _isFabExpanded = false;
   String _selectedCategory = 'All';
 
-  // *UPDATED Product Data* to include all required fields
-  final List<Product> allProducts = [
-    Product(
-      title: 'Organic Compost',
-      subtitle: '100% natural, nutrient-rich soil booster.',
-      category: 'Compost',
-      price: 450.0,
-      oldPrice: 599.0,
-      features: ['100% Natural', 'Odor-free', 'Soil Booster'],
-      rating: 4.5,
-      storeName: 'EcoFarm India',
-      icon: Icons.eco,
-      color: Colors.green,
-      imageUrl:
-          'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
-    ),
-    Product(
-      title: 'Recycled Paper Notebook',
-      subtitle: 'A5, 120 pages, 100% recycled fibers.',
-      category: 'Stationery',
-      price: 299.0,
-      oldPrice: 350.0,
-      features: ['Recycled Paper', 'A5 Size', 'Biodegradable'],
-      rating: 4.8,
-      storeName: 'GreenWrite Supplies',
-      icon: Icons.book,
-      color: Colors.blue,
-      imageUrl:
-          'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&h=300&fit=crop',
-    ),
-    Product(
-      title: 'Bamboo Utensils',
-      subtitle: 'Fork, spoon, and knife set with linen pouch.',
-      category: 'Kitchen',
-      price: 350.0,
-      oldPrice: 400.0,
-      features: ['Sustainable Bamboo', 'Travel Kit', 'Reusable'],
-      rating: 4.3,
-      storeName: 'Bamboo Bliss',
-      icon: Icons.restaurant,
-      color: Colors.brown,
-      imageUrl:
-          'https://images.unsplash.com/photo-1596040033229-a0b55ee2d2e9?w=400&h=300&fit=crop',
-    ),
-    Product(
-      title: 'Organic Veggie Seeds Pack',
-      subtitle: 'Heirloom variety, non-GMO, 10-pack assortment.',
-      category: 'Seeds',
-      price: 199.0,
-      oldPrice: 250.0,
-      features: ['Non-GMO', 'Heirloom', 'High Germination'],
-      rating: 4.9,
-      storeName: 'Seedling Dreams',
-      icon: Icons.local_florist,
-      color: Colors.pink,
-      imageUrl:
-          'https://images.unsplash.com/photo-1592150621744-aca64f48394a?w=400&h=300&fit=crop',
-    ),
-    Product(
-      title: 'Organic Cotton Jute Bag',
-      subtitle: 'Large size, durable, perfect for shopping.',
-      category: 'Fashion',
-      price: 450.0,
-      oldPrice: 550.0,
-      features: ['Organic Cotton', 'Durable Jute', 'Reuasable'],
-      rating: 4.1,
-      storeName: 'Aura Bags',
-      icon: Icons.shopping_bag,
-      color: Colors.orange,
-      imageUrl:
-          'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=400&h=300&fit=crop',
-    ),
-    Product(
-      title: 'Solar LED Lights',
-      subtitle: 'Automatic outdoor path lights, pack of 4.',
-      category: 'Garden',
-      price: 799.0,
-      oldPrice: 999.0,
-      features: ['Solar Powered', 'Weatherproof', 'Easy Install'],
-      rating: 4.6,
-      storeName: 'SunLight Innovations',
-      icon: Icons.light_mode,
-      color: Colors.amber,
-      imageUrl:
-          'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=400&h=300&fit=crop',
-    ),
-  ];
+  // State to hold fetched products and loading status
+  List<Product> _allProducts = [];
+  bool _isLoading = true;
+  String _errorMessage = '';
 
   @override
   void initState() {
@@ -172,6 +153,9 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
       vsync: this,
     );
     _fabController.forward();
+
+    // Start fetching data immediately
+    _fetchProducts();
   }
 
   @override
@@ -181,6 +165,43 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     _overlayController.dispose();
     super.dispose();
   }
+
+  /// --------------------------------------------------------------------------
+  /// 3. Firestore Data Fetching Logic
+  /// --------------------------------------------------------------------------
+
+  Future<void> _fetchProducts() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = '';
+    });
+
+    try {
+      final snapshot =
+          await FirebaseFirestore.instance.collection('products').get();
+
+      final fetchedProducts =
+          snapshot.docs.map((doc) {
+            return Product.fromFirestore(doc);
+          }).toList();
+
+      setState(() {
+        _allProducts = fetchedProducts;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error fetching products: $e');
+      setState(() {
+        _errorMessage =
+            'Failed to load products. Please check your connection.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  /// --------------------------------------------------------------------------
+  /// 4. Filtering and Navigation Helpers
+  /// --------------------------------------------------------------------------
 
   void _toggleOverlay() {
     setState(() {
@@ -194,29 +215,50 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
   }
 
   List<Product> get filteredProducts {
-    if (_selectedCategory == 'All') return allProducts;
-    return allProducts.where((p) => p.category == _selectedCategory).toList();
+    if (_selectedCategory == 'All') return _allProducts;
+    return _allProducts.where((p) => p.category == _selectedCategory).toList();
   }
 
-  // *New* Navigation method
-  void _navigateToDetail(BuildContext context, Product product) {
+  void _navigateToDetail(
+    BuildContext context,
+    Product product,
+    String heroTagPrefix,
+  ) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder:
             (context) => ProductDetailScreenWithParams(
               name: product.title,
-              description: product.subtitle, // Using subtitle as description
+              description: product.subtitle,
               imageUrl: product.imageUrl,
               basePrice: product.price,
               oldPrice: product.oldPrice,
               features: product.features,
               category: product.category,
               storeName: product.storeName,
+              id: product.id,
               rating: product.rating,
+              usernamemodelObj: usernamemodelObj,
+              productFeature1: '',
+              productFeature2: '',
+              productFeature3: '',
+              productDiscount:
+                  (product.oldPrice > product.price && product.oldPrice > 0)
+                      ? ((product.oldPrice - product.price) /
+                              product.oldPrice) *
+                          100
+                      : 0.0,
+              sellerEmail: product.sellerEmail, // 🔥 Passing Seller Email
+              heroTag:
+                  '$heroTagPrefix${product.id}', // Use product ID for unique tag
             ),
       ),
     );
   }
+
+  /// --------------------------------------------------------------------------
+  /// 5. Widget Builders (Retained & Modified)
+  /// --------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -242,28 +284,161 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
           if (_showOverlay) _buildOverlay(),
         ],
       ),
-      floatingActionButton: ScaleTransition(
-        scale: CurvedAnimation(
-          parent: _fabController,
-          curve: Curves.elasticOut,
-        ),
-        child: FloatingActionButton(
-          onPressed: () {
-            _fabController.reverse().then((_) => _fabController.forward());
-          },
-          backgroundColor: const Color(0xFF2D5F3F),
-          elevation: 8,
-          child: AnimatedBuilder(
-            animation: _fabController,
-            builder: (context, child) {
-              return Transform.rotate(
-                angle: _fabController.value * 2 * math.pi,
-                child: const Icon(Icons.add, size: 32),
+      floatingActionButton: _buildAnimatedFAB(),
+    );
+  }
+
+  // --- FAB and Overlay Builders (No major change, retained for context) ---
+
+  Widget _buildAnimatedFAB() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (_isFabExpanded) ...[
+          _buildFABOption(
+            icon: FontAwesomeIcons.clockRotateLeft,
+            label: 'Order History',
+            color: Colors.blue,
+            onTap: () {
+              setState(() {
+                _isFabExpanded = false;
+              });
+              // 🔥 MODIFIED: Pass usernamemodelObj
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder:
+                      (context) => MyOrdersHistoryScreen(
+                        usernamemodelObj: usernamemodelObj,
+                      ),
+                ),
               );
             },
           ),
+          const SizedBox(height: 12),
+          _buildFABOption(
+            icon: FontAwesomeIcons.cartShopping,
+            label: 'Cart',
+            color: Colors.orange,
+            onTap: () {
+              setState(() {
+                _isFabExpanded = false;
+              });
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder:
+                      (context) => const CartScreen(
+                        // usernamemodelObj: usernamemodelObj,
+                      ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
+        ScaleTransition(
+          scale: CurvedAnimation(
+            parent: _fabController,
+            curve: Curves.easeOutBack,
+          ),
+          child: FloatingActionButton(
+            onPressed: () {
+              setState(() {
+                _isFabExpanded = !_isFabExpanded;
+              });
+            },
+            backgroundColor: const Color(0xFF2D5F3F),
+            elevation: 8,
+            child: AnimatedRotation(
+              turns: _isFabExpanded ? 0.125 : 0,
+              duration: const Duration(milliseconds: 300),
+              child: Icon(
+                _isFabExpanded ? Icons.close : FontAwesomeIcons.bagShopping,
+                color: Colors.white,
+              ),
+            ),
+          ),
         ),
-      ),
+      ],
+    );
+  }
+
+  Widget _buildFABOption({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return TweenAnimationBuilder(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutBack,
+      builder: (context, double value, child) {
+        return Transform.scale(
+          scale: value,
+          child: Opacity(
+            opacity: value.clamp(0.0, 1.0), // Safely clamped here too
+            child: GestureDetector(
+              onTap: onTap,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: color.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [color.withOpacity(0.8), color],
+                      ),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: color.withOpacity(0.4),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                        BoxShadow(
+                          color: Colors.white.withOpacity(0.3),
+                          blurRadius: 6,
+                          offset: const Offset(-2, -2),
+                        ),
+                      ],
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -272,7 +447,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
       animation: _overlayController,
       builder: (context, child) {
         return Opacity(
-          opacity: _overlayController.value,
+          opacity: _overlayController.value.clamp(0.0, 1.0),
           child: Container(
             color: Colors.black.withOpacity(0.5 * _overlayController.value),
             child: SlideTransition(
@@ -351,15 +526,11 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
   }
 
   Widget _buildCategoryFilter() {
-    final categories = [
-      'All',
-      'Compost',
-      'Stationery',
-      'Kitchen',
-      'Seeds',
-      'Fashion',
-      'Garden',
-    ];
+    // Dynamically get categories from fetched products + 'All'
+    final categories =
+        {'All'}
+          ..addAll(_allProducts.map((p) => p.category).toSet())
+          ..toList();
 
     return Container(
       height: 50,
@@ -369,7 +540,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: categories.length,
         itemBuilder: (context, index) {
-          final category = categories[index];
+          final category = categories.elementAt(index);
           final isSelected = _selectedCategory == category;
 
           return GestureDetector(
@@ -417,11 +588,25 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
   }
 
   Widget _buildOverlayProductGrid() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF2D5F3F)),
+      );
+    }
+    if (_errorMessage.isNotEmpty) {
+      return Center(
+        child: Text(_errorMessage, style: const TextStyle(color: Colors.red)),
+      );
+    }
+    if (filteredProducts.isEmpty) {
+      return const Center(child: Text('No products found in this category.'));
+    }
+
     return GridView.builder(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        childAspectRatio: 0.7,
+        childAspectRatio: 0.68,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
       ),
@@ -433,10 +618,11 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
           duration: Duration(milliseconds: 300 + (index * 50)),
           curve: Curves.easeOutBack,
           builder: (context, double value, child) {
+            final clampedValue = value.clamp(0.0, 1.0);
             return Transform.scale(
-              scale: value,
+              scale: clampedValue,
               child: Opacity(
-                opacity: value,
+                opacity: clampedValue,
                 child: _buildEnhancedProductCard(product),
               ),
             );
@@ -446,10 +632,10 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     );
   }
 
-  // *UPDATED* to be tappable
   Widget _buildEnhancedProductCard(Product product) {
+    const String heroTagPrefix = 'overlay_grid_';
     return GestureDetector(
-      onTap: () => _navigateToDetail(context, product),
+      onTap: () => _navigateToDetail(context, product, heroTagPrefix),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -470,12 +656,11 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              flex: 3,
+              flex: 5,
               child: Stack(
                 children: [
                   Hero(
-                    // Added Hero for animation
-                    tag: product.imageUrl,
+                    tag: '$heroTagPrefix${product.id}', // Use product ID
                     child: ClipRRect(
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(20),
@@ -483,6 +668,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
                       child: Image.network(
                         product.imageUrl,
                         width: double.infinity,
+                        height: double.infinity,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
@@ -533,69 +719,63 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
                 ],
               ),
             ),
-            Expanded(
-              flex: 2,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.orange.shade100,
-                                Colors.orange.shade200,
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            product.category,
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: Colors.orange.shade800,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          product.subtitle,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2D5F3F),
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+            Container(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '₹${product.price.toStringAsFixed(0)}', // Updated to double
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2D5F3F),
-                          ),
-                        ),
-                        _buildSmallGlossyButton(),
-                      ],
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.orange.shade100,
+                          Colors.orange.shade200,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                  ],
-                ),
+                    child: Text(
+                      product.category,
+                      style: TextStyle(
+                        fontSize: 8,
+                        color: Colors.orange.shade800,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    product.subtitle,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D5F3F),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        '₹${product.price.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF2D5F3F),
+                        ),
+                      ),
+                      _buildSmallGlossyButton(),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
@@ -643,8 +823,29 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
             child: Container(
               padding: const EdgeInsets.all(20),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.start,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 80),
+                    child: IconButton(
+                      onPressed: () {
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute(
+                            builder: (context) {
+                              return UserhomeScreen(
+                                usernamemodelObj: usernamemodelObj,
+                              );
+                            },
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.arrow_back,
+                        color: Color(0xFF2D5F3F),
+                      ),
+                    ),
+                  ),
                   _buildGlossyIconBox(Icons.shopping_bag, Colors.orange, 0),
                   const SizedBox(width: 8),
                   _buildGlossyIconBox(Icons.eco, Colors.green, 200),
@@ -815,37 +1016,32 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     );
   }
 
+  // --- Featured Products (Modified to use fetched products if available) ---
   Widget _buildFeaturedProducts() {
-    // Using dummy data structure here, since the featured cards are hardcoded widgets
-    final featuredProduct1 = Product(
-      title: 'Premium Organic Compost',
-      subtitle: '100% natural, nutrient-rich soil booster.',
-      category: 'Compost',
-      price: 500.0,
-      oldPrice: 650.0,
-      features: ['100% Natural', 'Odor-free', 'Soil Booster'],
-      rating: 4.5,
-      storeName: 'EcoFarm India',
-      icon: Icons.grass,
-      color: Colors.green.shade700,
-      imageUrl:
-          'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
-    );
+    // Show loading or error for featured section
+    if (_isLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(20.0),
+        child: Center(
+          child: CircularProgressIndicator(color: Color(0xFF2D5F3F)),
+        ),
+      );
+    }
 
-    final featuredProduct2 = Product(
-      title: 'Bamboo Garden Tools Set',
-      subtitle: 'Essential, durable, and eco-friendly gardening set.',
-      category: 'Garden',
-      price: 899.0,
-      oldPrice: 1100.0,
-      features: ['Sustainable Bamboo', 'Durable', 'Toxin-Free'],
-      rating: 4.7,
-      storeName: 'Crafty Co.',
-      icon: Icons.yard,
-      color: Colors.brown.shade700,
-      imageUrl:
-          'https://images.unsplash.com/photo-1617576683096-00fc8eecb3af?w=400&h=300&fit=crop',
-    );
+    if (_allProducts.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(20.0),
+        child: Center(child: Text('No products available to feature.')),
+      );
+    }
+
+    // Use the first two fetched products for the featured section
+    final featuredProduct1 = _allProducts.first;
+    final featuredProduct2 =
+        _allProducts.length > 1
+            ? _allProducts[1]
+            : _allProducts
+                .first; // Fallback to the first product if only one exists
 
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -906,9 +1102,14 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
                   '₹${featuredProduct1.price.toStringAsFixed(0)}',
                   featuredProduct1.color,
                   featuredProduct1.icon,
-                  featuredProduct1.imageUrl,
+                  featuredProduct1.id, // Use ID for hero tag
                   0,
-                  onTap: () => _navigateToDetail(context, featuredProduct1),
+                  onTap:
+                      () => _navigateToDetail(
+                        context,
+                        featuredProduct1,
+                        'featured_',
+                      ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -920,9 +1121,14 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
                   '₹${featuredProduct2.price.toStringAsFixed(0)}',
                   featuredProduct2.color,
                   featuredProduct2.icon,
-                  featuredProduct2.imageUrl,
+                  featuredProduct2.id, // Use ID for hero tag
                   200,
-                  onTap: () => _navigateToDetail(context, featuredProduct2),
+                  onTap:
+                      () => _navigateToDetail(
+                        context,
+                        featuredProduct2,
+                        'featured_',
+                      ),
                 ),
               ),
             ],
@@ -932,7 +1138,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     );
   }
 
-  // *UPDATED* to accept onTap callback
+  // Updated _buildAnimatedProductCard to use Product ID for Hero tag
   Widget _buildAnimatedProductCard(
     String tag,
     String title,
@@ -940,7 +1146,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     String price,
     Color color,
     IconData icon,
-    String imageUrl,
+    String productId, // Changed from imageUrl to productId for Hero Tag
     int delay, {
     required VoidCallback onTap,
   }) {
@@ -950,7 +1156,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
       curve: Curves.easeOutBack,
       builder: (context, double value, child) {
         return Transform.scale(
-          scale: value,
+          scale: value.clamp(0.0, 1.0),
           child: _buildProductCard(
             tag,
             title,
@@ -958,15 +1164,16 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
             price,
             color,
             icon,
-            imageUrl,
+            productId, // Pass product ID
             onTap,
+            'featured_',
           ),
         );
       },
     );
   }
 
-  // *UPDATED* to be tappable with Hero animation tag
+  // Updated _buildProductCard to use Product ID for Hero tag
   Widget _buildProductCard(
     String tag,
     String title,
@@ -974,8 +1181,9 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     String price,
     Color color,
     IconData icon,
-    String imageUrl,
+    String productId, // Changed from imageUrl to productId for Hero Tag
     VoidCallback onTap,
+    String heroTagPrefix,
   ) {
     return GestureDetector(
       onTap: onTap,
@@ -1007,14 +1215,18 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
             Stack(
               children: [
                 Hero(
-                  // Added Hero for animation
-                  tag: imageUrl,
+                  tag: '$heroTagPrefix$productId', // UNIQUE TAG APPLIED
                   child: ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(16),
                     ),
                     child: Image.network(
-                      imageUrl,
+                      _allProducts
+                          .firstWhere(
+                            (p) => p.id == productId,
+                            orElse: () => _allProducts.first,
+                          )
+                          .imageUrl, // Find the correct image URL
                       height: 120,
                       width: double.infinity,
                       fit: BoxFit.cover,
@@ -1194,6 +1406,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     );
   }
 
+  // --- All Products Section (Modified to handle loading/error) ---
   Widget _buildAllProducts() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1261,7 +1474,25 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
   }
 
   Widget _buildProductGrid() {
-    final displayProducts = allProducts.take(6).toList();
+    if (_isLoading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 40.0),
+          child: CircularProgressIndicator(color: Color(0xFF2D5F3F)),
+        ),
+      );
+    }
+    if (_errorMessage.isNotEmpty) {
+      return Center(
+        child: Text(_errorMessage, style: const TextStyle(color: Colors.red)),
+      );
+    }
+
+    final displayProducts = _allProducts.take(6).toList();
+
+    if (displayProducts.isEmpty) {
+      return const Center(child: Text('No products available.'));
+    }
 
     return GridView.builder(
       shrinkWrap: true,
@@ -1280,12 +1511,13 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
           duration: Duration(milliseconds: 1200 + (index * 100)),
           curve: Curves.easeOutBack,
           builder: (context, double value, child) {
+            final clampedValue = value.clamp(0.0, 1.0);
             return Transform.scale(
-              scale: value,
+              scale: clampedValue,
               child: Transform.translate(
-                offset: Offset(0, 50 * (1 - value)),
+                offset: Offset(0, 50 * (1 - clampedValue)),
                 child: Opacity(
-                  opacity: value,
+                  opacity: clampedValue,
                   child: _buildGridProductCard(product),
                 ),
               ),
@@ -1296,10 +1528,11 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
     );
   }
 
-  // *UPDATED* to be tappable
+  // Updated _buildGridProductCard to use Product ID for Hero tag
   Widget _buildGridProductCard(Product product) {
+    const String heroTagPrefix = 'main_grid_';
     return GestureDetector(
-      onTap: () => _navigateToDetail(context, product),
+      onTap: () => _navigateToDetail(context, product, heroTagPrefix),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -1327,8 +1560,7 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
             Stack(
               children: [
                 Hero(
-                  // Added Hero for animation
-                  tag: product.imageUrl,
+                  tag: '$heroTagPrefix$product', // UNIQUE TAG
                   child: ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(16),
@@ -1390,105 +1622,125 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.orange.shade100,
-                          Colors.orange.shade200,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.orange.shade100,
+                                  Colors.orange.shade200,
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(4),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.orange.withOpacity(0.3),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              product.category,
+                              style: TextStyle(
+                                fontSize: 8,
+                                color: Colors.orange.shade800,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Flexible(
+                            child: Text(
+                              product.title,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF2D5F3F),
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'by ${product.storeName}',
+                            style: TextStyle(
+                              fontSize: 8,
+                              color: Colors.grey.shade600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.orange.withOpacity(0.3),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '₹${product.price.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF2D5F3F),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFF3d7f5f),
+                                Color(0xFF2D5F3F),
+                                Color(0xFF1a3d28),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF2D5F3F).withOpacity(0.5),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Text(
+                            'Buy Now',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    child: Text(
-                      product.category,
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: Colors.orange.shade800,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    product.subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2D5F3F),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'by ${product.storeName}', // Used actual store name
-                    style: TextStyle(fontSize: 9, color: Colors.grey.shade600),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '₹${product.price.toStringAsFixed(0)}', // Updated to double
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2D5F3F),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFF3d7f5f),
-                              Color(0xFF2D5F3F),
-                              Color(0xFF1a3d28),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF2D5F3F).withOpacity(0.5),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: const Text(
-                          'Buy Now',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -1504,15 +1756,17 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
       curve: Curves.easeOut,
       builder: (context, double value, child) {
         return Transform.scale(
-          scale: value,
+          scale: value.clamp(0.0, 1.0), // Safely clamped here too
           child: Opacity(
-            opacity: value,
+            opacity: value.clamp(0.0, 1.0), // Safely clamped here too
             child: GestureDetector(
               onTap: () {
                 Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(
                     builder: (context) {
-                      return const SellerDashboard();
+                      return SellerDashboard(
+                        usernamemodelObj: usernamemodelObj,
+                      );
                     },
                   ),
                   (route) => true,
@@ -1656,9 +1910,9 @@ class _EcoMarketplaceScreenState extends State<EcoMarketplaceScreen>
       curve: Curves.easeOut,
       builder: (context, double value, child) {
         return Transform.scale(
-          scale: value,
+          scale: value.clamp(0.0, 1.0), // Safely clamped here too
           child: Opacity(
-            opacity: value,
+            opacity: value.clamp(0.0, 1.0), // Safely clamped here too
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
