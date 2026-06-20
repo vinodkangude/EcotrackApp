@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
-import 'dart:math';
+import 'dart:math' hide log;
+import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../model/usernamemodel.dart';
@@ -145,7 +146,7 @@ class _ProductDetailScreenWithParamsState
           _isLoading = false;
         });
 
-        print('✅ Stock Available: $_productStock');
+        log('✅ Stock Available: $_productStock');
       } else {
         setState(() {
           _isLoading = false;
@@ -235,7 +236,7 @@ class _ProductDetailScreenWithParamsState
         );
       });
     } catch (e) {
-      print('❌ Error updating Firestore cart status in new collection: $e');
+      log('❌ Error updating Firestore cart status in new collection: $e');
     }
   }
 

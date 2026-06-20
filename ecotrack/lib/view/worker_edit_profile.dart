@@ -272,20 +272,48 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           scale: value,
           child: Stack(
             children: [
+              // ✅ NAVIN — errorBuilder add karo ani _profileImage priority de:
               CircleAvatar(
                 radius: 60,
                 backgroundColor: Colors.green.shade100,
-                // Display logic: File -> Network URL -> Placeholder
-                backgroundImage:
-                    _profileImage != null
-                        ? FileImage(_profileImage!)
-                        : (widget.worker.profilePhotoUrl != null &&
-                            widget.worker.profilePhotoUrl!.isNotEmpty)
-                        ? NetworkImage(widget.worker.profilePhotoUrl!)
-                        : const NetworkImage(
-                              'https://i.pravatar.cc/150?img=1&s=200',
-                            )
-                            as ImageProvider,
+                child: ClipOval(
+                  child:
+                      _profileImage != null
+                          ? Image.file(
+                            _profileImage!,
+                            width: 120,
+                            height: 120,
+                            fit: BoxFit.cover,
+                          )
+                          : Image.network(
+                            widget.worker.profilePhotoUrl?.isNotEmpty == true
+                                ? widget.worker.profilePhotoUrl!
+                                : 'https://ui-avatars.com/api/?name=${widget.worker.fullName}&background=4CAF50&color=fff',
+                            width: 120,
+                            height: 120,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                width: 120,
+                                height: 120,
+                                color: Colors.green.shade200,
+                                child: Center(
+                                  child: Text(
+                                    widget.worker.fullName.isNotEmpty
+                                        ? widget.worker.fullName[0]
+                                            .toUpperCase()
+                                        : 'W',
+                                    style: const TextStyle(
+                                      fontSize: 40,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                ),
               ),
               Positioned(
                 bottom: 0,
@@ -474,38 +502,39 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                             _buttonController.reverse();
                           });
 
-                          setState(() {
-                            _isSaving = true;
-                          });
+                          setState(() => _isSaving = true);
 
-                          // 1. Create a temporary WorkerModel with new data
-                          WorkerModel tempWorker = widget.worker;
-                          tempWorker
-                            ..fullName = fullNameController.text.trim()
-                            ..dob = dobController.text.trim()
-                            ..zone = zoneController.text.trim()
-                            ..supervisor = supervisorController.text.trim()
-                            ..shift = shiftController.text.trim()
-                            ..addressLine1 = address1Controller.text.trim()
-                            ..addressLine2 = address2Controller.text.trim()
-                            ..city = cityController.text.trim()
-                            ..pincode = pincodeController.text.trim()
-                            ..profileImageFile = _profileImage;
+                          // ✅ FIX 1: Reference copy nahin — profileImageFile set karo
+                          widget.worker.profileImageFile = _profileImage;
+                          widget.worker.fullName =
+                              fullNameController.text.trim();
+                          widget.worker.dob = dobController.text.trim();
+                          widget.worker.zone = zoneController.text.trim();
+                          widget.worker.supervisor =
+                              supervisorController.text.trim();
+                          widget.worker.shift = shiftController.text.trim();
+                          widget.worker.addressLine1 =
+                              address1Controller.text.trim();
+                          widget.worker.addressLine2 =
+                              address2Controller.text.trim();
+                          widget.worker.city = cityController.text.trim();
+                          widget.worker.pincode = pincodeController.text.trim();
 
                           // 2. Call the Controller to handle upload and Firestore update
                           bool success = await _controller.updateWorkerProfile(
                             context,
-                            tempWorker,
+                            widget.worker,
                           );
-
                           setState(() {
                             _isSaving = false;
                           });
 
                           // 3. Navigate back on success, passing the potentially updated model
-                          if (success) {
-                            // Pass the updated model back to the profile screen
-                            Navigator.pop(context, tempWorker);
+                          if (success && mounted) {
+                            print(
+                              '🟡 Edit profile returning: ${widget.worker.profilePhotoUrl}',
+                            );
+                            Navigator.pop(context, widget.worker);
                           }
                         },
                 child: Container(

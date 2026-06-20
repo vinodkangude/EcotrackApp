@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-
+import 'dart:developer';
 import '../model/product_model.dart' hide Usernamemodel;
 import '../model/usernamemodel.dart';
 
@@ -29,7 +29,7 @@ class SellerDashboardController extends ChangeNotifier {
     if (sellerEmail.isEmpty) {
       _isLoading = false;
       notifyListeners();
-      print('Error: Seller email is empty. Cannot start listening.');
+      log('Error: Seller email is empty. Cannot start listening.');
       return;
     }
 

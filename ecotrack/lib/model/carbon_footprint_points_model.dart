@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-
+import 'dart:developer';
 class CarbonFootprintPointsModel {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
@@ -43,22 +43,22 @@ class CarbonFootprintPointsModel {
     required double carbonFootprint,
   }) async {
     try {
-      print('🎯 Starting to add carbon footprint points for: $citizenEmail');
+      log('🎯 Starting to add carbon footprint points for: $citizenEmail');
       print(
         '📊 Carbon Footprint: ${carbonFootprint.toStringAsFixed(1)} kg CO₂',
       );
 
       if (citizenEmail.isEmpty) {
-        print('❌ Citizen email is empty');
+        log('❌ Citizen email is empty');
         return false;
       }
 
       // Calculate points based on footprint
       int pointsToAdd = calculatePointsFromFootprint(carbonFootprint);
-      print('🏆 Points to award: $pointsToAdd points');
+      log('🏆 Points to award: $pointsToAdd points');
 
       // 1️⃣ Update ecoPoints in citizens collection
-      print('📝 Step 1: Updating citizens collection...');
+      log('📝 Step 1: Updating citizens collection...');
       final citizenRef = _firestore.collection('citizens').doc(citizenEmail);
       final citizenDoc = await citizenRef.get();
 
@@ -66,26 +66,26 @@ class CarbonFootprintPointsModel {
         await citizenRef.update({
           'ecoPoints': FieldValue.increment(pointsToAdd),
         });
-        print('✅ Added $pointsToAdd points to citizens collection');
+        log('✅ Added $pointsToAdd points to citizens collection');
       } else {
-        print('⚠️ Citizen document does not exist: $citizenEmail');
+        log('⚠️ Citizen document does not exist: $citizenEmail');
       }
 
       // 2️⃣ Update citizenProgress collection
-      print('📝 Step 2: Updating citizenProgress collection...');
+      log('📝 Step 2: Updating citizenProgress collection...');
       final progressRef = _firestore
           .collection('citizenProgress')
           .doc(citizenEmail);
       final progressDoc = await progressRef.get();
 
       if (progressDoc.exists) {
-        print('📄 CitizenProgress document exists, updating...');
+        log('📄 CitizenProgress document exists, updating...');
 
         // Get current week number (1-4)
         int currentWeek = _getCurrentWeekNumber();
         String weekField = 'week$currentWeek';
 
-        print('📅 Current week: $currentWeek (field: $weekField)');
+        log('📅 Current week: $currentWeek (field: $weekField)');
 
         // Update ecoPoints, reduceFootprint in pointsBreakdown, and current week
         await progressRef.update({
@@ -97,7 +97,7 @@ class CarbonFootprintPointsModel {
           '✅ Added $pointsToAdd points to: ecoPoints, reduceFootprint, and $weekField',
         );
       } else {
-        print('📝 CitizenProgress document does not exist, creating new...');
+        log('📝 CitizenProgress document does not exist, creating new...');
 
         int currentWeek = _getCurrentWeekNumber();
 
@@ -128,8 +128,8 @@ class CarbonFootprintPointsModel {
       );
       return true;
     } catch (e, stackTrace) {
-      print('❌ Error adding carbon footprint points: $e');
-      print('📍 Stack trace: $stackTrace');
+      log('❌ Error adding carbon footprint points: $e');
+      log('📍 Stack trace: $stackTrace');
       return false;
     }
   }

@@ -36,14 +36,20 @@ class ComplaintModel {
     this.resolvedAt,
     this.adminRemarks,
   });
-
   factory ComplaintModel.fromFirestore(
     String docId,
     Map<String, dynamic> data,
   ) {
+    // ✅ Timestamp to String safe conversion
+    String? safeString(dynamic value) {
+      if (value == null) return null;
+      if (value is String) return value;
+      if (value is Timestamp) return value.toDate().toIso8601String();
+      return value.toString();
+    }
+
     // ✅ Safely handle all possible timestamp formats
     Timestamp safeTimestamp;
-
     final rawTimestamp = data['timestamp'];
     if (rawTimestamp == null) {
       safeTimestamp = Timestamp.now();
@@ -75,14 +81,14 @@ class ComplaintModel {
       imageUrl: data['imageUrl'] ?? '',
       location: data['location'] ?? '',
       priority: data['priority'] ?? 'Medium',
-      timestamp: safeTimestamp, // ✅ use corrected timestamp
-      assignedAt: data['assignedAt'] as String?,
-      assignedWorker: data['assignedWorker'] as String?,
-      resolvedAt: data['resolvedAt'] as String?,
-      adminRemarks: data['adminRemarks'] as String?,
+      timestamp: safeTimestamp,
+      // ✅ हे fix केलं — Timestamp पण handle होतो
+      assignedAt: safeString(data['assignedAt']),
+      resolvedAt: safeString(data['resolvedAt']),
+      adminRemarks: safeString(data['adminRemarks']),
+      assignedWorker: safeString(data['assignedWorker']),
     );
   }
-
   Map<String, dynamic> toFirestore() {
     return {
       'title': title,
@@ -106,9 +112,11 @@ class ComplaintModel {
   double get progressValue {
     switch (status) {
       case 'Pending':
-        return 0.0;
+        return 0.1;
       case 'Assigned':
-        return 0.5;
+        return 0.4;
+      case 'In Progress':
+        return 0.7; // ✅ हे ADD करा
       case 'Resolved':
         return 1.0;
       default:

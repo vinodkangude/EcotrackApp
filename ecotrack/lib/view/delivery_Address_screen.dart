@@ -1,4 +1,5 @@
-import 'dart:math';
+import 'dart:developer';
+import 'dart:math' hide log;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -136,7 +137,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       setState(() {
         _isLoading = false;
       });
-      print('Error loading user data: $e');
+      log('Error loading user data: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -176,7 +177,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
         );
       }
     } catch (e) {
-      print('Error saving address: $e');
+      log('Error saving address: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

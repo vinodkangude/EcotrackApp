@@ -5,11 +5,13 @@ import 'package:ecotrack/view/forgot_password_screen copy.dart';
 import 'package:ecotrack/view/signup_screen.dart';
 import 'package:ecotrack/view/userhome_screen.dart';
 import 'package:ecotrack/view/worker_dashboard.dart';
+import 'package:ecotrack/view/change_password_screen.dart'; // ✅ NEW IMPORT
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:ecotrack/services/session_db.dart';
 
 import '../controller/workerprofilecontroller.dart';
 import '../model/workermodel.dart';
@@ -25,7 +27,6 @@ class _LoginScreenState extends State<LoginScreen>
     with TickerProviderStateMixin {
   bool notShowPass = true;
   int selectedRoleIndex = 0;
-  // State for loading indicator
   bool _isLoading = false;
 
   DocumentSnapshot<Map<String, dynamic>>? data;
@@ -61,12 +62,6 @@ class _LoginScreenState extends State<LoginScreen>
         Color(0xFF42A5F5),
       ],
     },
-    // {
-    // 	'name': 'Admin',
-    // 	'icon': Icons.admin_panel_settings_outlined,
-    // 	'color': const Color(0xFFE53935),
-    // 	'gradient': const [Color(0xFFD32F2F), Color(0xFFE53935), Color(0xFFEF5350)],
-    // },
   ];
 
   @override
@@ -76,19 +71,24 @@ class _LoginScreenState extends State<LoginScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1000),
     );
-
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeIn),
     );
-
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.3),
       end: Offset.zero,
     ).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
     );
-
     _animationController.forward();
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _animationController.dispose();
+    super.dispose();
   }
 
   Widget _buildRoleSlider() {
@@ -136,9 +136,7 @@ class _LoginScreenState extends State<LoginScreen>
                   onTap: () {
                     _emailController.clear();
                     _passwordController.clear();
-                    setState(() {
-                      selectedRoleIndex = index;
-                    });
+                    setState(() => selectedRoleIndex = index);
                   },
                   child: Container(
                     color: Colors.transparent,
@@ -172,7 +170,59 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  // --- Login Logic Implementation ---
+  // ✅ Worker साठी mustChangePassword check करून navigate करा
+  Future<void> _navigateWorker({
+    required String email,
+    required WorkerModel workerModel,
+  }) async {
+    try {
+      final doc =
+          await firebaseFirestoreObj.collection('workers').doc(email).get();
+
+      // ✅ Strict check — only false/null = skip, true = show change password
+      final dynamic mustChangePassword = doc.data()?['mustChangePassword'];
+      final bool shouldChange = mustChangePassword == true;
+
+      log(
+        'mustChangePassword value: $mustChangePassword | shouldChange: $shouldChange',
+      );
+
+      if (!mounted) return;
+      if (shouldChange) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder:
+                (context) => ChangePasswordScreen(
+                  workerModel: workerModel,
+                  // ✅ onPasswordChanged आता नाही
+                ),
+          ),
+          (route) => false,
+        );
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder:
+                (context) => WorkerDashboardScreen(workerModel: workerModel),
+          ),
+          (route) => false,
+        );
+      }
+    } catch (e) {
+      log('Navigation error: $e');
+      if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder:
+                (context) => WorkerDashboardScreen(workerModel: workerModel),
+          ),
+          (route) => false,
+        );
+      }
+    }
+  }
+
+  // ── Main Login Logic ────────────────────────────────────────
   Future<void> _loginUser() async {
     if (_emailController.text.trim().isEmpty ||
         _passwordController.text.trim().isEmpty) {
@@ -184,103 +234,112 @@ class _LoginScreenState extends State<LoginScreen>
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
-      // 1. Determine the expected role and collection name
       String email = _emailController.text.trim();
       String expectedRole = roles[selectedRoleIndex]['name'];
       String collectionName =
           expectedRole == "Citizen" ? "citizens" : "workers";
 
-      // 2. Authenticate the user with Firebase Auth
-      //    (If this fails, the catch block will handle it)
+      // Step 1: Firebase Auth login
       await _firebaseAuthObj.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
+        email: email,
         password: _passwordController.text.trim(),
       );
 
-      // 3. Fetch the user's role document from the EXPECTED collection (e.g., 'workers')
+      // Step 2: Firestore मधून role document fetch करा
       DocumentSnapshot<Map<String, dynamic>>? data;
       try {
         data =
             await firebaseFirestoreObj
                 .collection(collectionName)
-                .doc(_emailController.text.trim()) // Document is named by email
+                .doc(email)
                 .get();
       } catch (e) {
         log("Error fetching data from $collectionName: $e");
-        // We let the logic below handle it as 'data not found'
       }
 
-      // 4. Check for document existence AND role match
+      // Step 3: Document exist आणि role match check
       if (data != null && data.exists) {
         String userRole = data['role'] as String;
 
         if (userRole == expectedRole) {
           log("$userRole login successful. Navigating...");
 
-          // Role matches: Navigate to the correct screen
           if (userRole == 'Citizen') {
+            // ── Citizen Navigation ───────────────────────
             Usernamemodel usernamemodelobj = Usernamemodel(
               email: data['email'],
               username: data['fullName'],
               role: data['role'],
               phone: data['phone'],
-              // Ensure 'createdAt' handles Firebase Timestamp if it is not a String
               createdAt: data['createdAt'].toString(),
             );
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder:
-                    (context) =>
-                        UserhomeScreen(usernamemodelObj: usernamemodelobj),
-              ),
-              (route) => false, // Clear the stack
+
+            await SessionDB.saveSession(
+              uid: _firebaseAuthObj.currentUser!.uid,
+              email: email,
+              role: 'Citizen',
             );
-          } else if (userRole == 'Worker') {
-            // *** Worker navigation is now handled correctly ***
-            WorkerProfileController workerController =
-                WorkerProfileController();
-            WorkerModel? workerModel = await workerController.fetchWorkerData(
-              email,
-            ); // <<< PASSES DYNAMIC EMAIL
-            if (workerModel != null) {
+
+            if (mounted) {
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(
-                  // Pass the fetched WorkerModel to the dashboard
                   builder:
                       (context) =>
-                          WorkerDashboardScreen(workerModel: workerModel),
+                          UserhomeScreen(usernamemodelObj: usernamemodelobj),
                 ),
                 (route) => false,
               );
             }
+          } else if (userRole == 'Worker') {
+            // ── Worker Navigation ────────────────────────
+            WorkerProfileController workerController =
+                WorkerProfileController();
+            WorkerModel? workerModel = await workerController.fetchWorkerData(
+              email,
+            );
+
+            if (workerModel != null) {
+              await SessionDB.saveSession(
+                uid: _firebaseAuthObj.currentUser!.uid,
+                email: email,
+                role: 'Worker',
+              );
+
+              // ✅ mustChangePassword check करून navigate करा
+              await _navigateWorker(email: email, workerModel: workerModel);
+            } else {
+              CustomSnackbar().showCustomSnackbar(
+                context,
+                "Worker data not found. Please contact admin.",
+                bgColor: Colors.red,
+              );
+              await _firebaseAuthObj.signOut();
+            }
           } else {
-            // Safety check for invalid role value
+            await _firebaseAuthObj.signOut();
             CustomSnackbar().showCustomSnackbar(
               context,
-              "Unknown role detected in the database. Please contact support.",
+              "Unknown role detected. Please contact support.",
               bgColor: Colors.orange,
             );
-            await _firebaseAuthObj.signOut();
           }
         } else {
-          // Role Mismatch: Auth successful, but they selected the wrong role on the screen
+          // Role mismatch
           CustomSnackbar().showCustomSnackbar(
             context,
-            "Account found, but role mismatch. You are registered as '$userRole'. Please select the correct role.",
+            "Role mismatch. You are registered as '$userRole'. Please select the correct role.",
             bgColor: Colors.orange,
           );
           await _firebaseAuthObj.signOut();
         }
       } else {
-        // Data Inconsistency: Auth successful, but no document found in the *expected* collection.
+        // Document नाही सापडला
         CustomSnackbar().showCustomSnackbar(
           context,
-          "No **$expectedRole** account data found. Please ensure you selected the correct role and have completed signup.",
+          "No $expectedRole account found. Please select the correct role.",
           bgColor: Colors.red,
         );
         await _firebaseAuthObj.signOut();
@@ -288,14 +347,26 @@ class _LoginScreenState extends State<LoginScreen>
     } on FirebaseAuthException catch (error) {
       log(error.code);
       log(error.message.toString());
-      // Firebase Auth specific errors (e.g., wrong password, user not found)
+
+      String message = "Authentication Failed";
+      if (error.code == 'user-not-found') {
+        message = "No account found with this email.";
+      } else if (error.code == 'wrong-password') {
+        message = "Incorrect password. Please try again.";
+      } else if (error.code == 'invalid-credential') {
+        message = "Invalid email or password.";
+      } else if (error.code == 'user-disabled') {
+        message = "Your account has been disabled. Contact admin.";
+      } else {
+        message = error.message ?? "Authentication Failed";
+      }
+
       CustomSnackbar().showCustomSnackbar(
         context,
-        error.message ?? "Authentication Failed",
+        message,
         bgColor: Colors.red,
       );
     } catch (e) {
-      // Catch all other potential errors
       log("General login error: $e");
       CustomSnackbar().showCustomSnackbar(
         context,
@@ -303,16 +374,11 @@ class _LoginScreenState extends State<LoginScreen>
         bgColor: Colors.red,
       );
     } finally {
-      // Ensure loading state is reset after every attempt
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // --- UI Build Method ---
+  // ── UI Build ────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -425,9 +491,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 color: const Color(0xFF1B5E20),
                               ),
                             ),
-
                             const SizedBox(height: 4),
-
                             Text(
                               "Sign in to continue your journey",
                               style: GoogleFonts.inter(
@@ -436,15 +500,13 @@ class _LoginScreenState extends State<LoginScreen>
                                 color: const Color(0xFF757575),
                               ),
                             ),
-
                             const SizedBox(height: 24),
 
                             // Role Slider
                             _buildRoleSlider(),
-
                             const SizedBox(height: 24),
 
-                            // Email TextField
+                            // Email Field
                             Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(14),
@@ -505,10 +567,9 @@ class _LoginScreenState extends State<LoginScreen>
                                 ),
                               ),
                             ),
-
                             const SizedBox(height: 16),
 
-                            // Password TextField
+                            // Password Field
                             Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(14),
@@ -570,11 +631,10 @@ class _LoginScreenState extends State<LoginScreen>
                                       color: Colors.grey[400],
                                       size: 20,
                                     ),
-                                    onPressed: () {
-                                      setState(() {
-                                        notShowPass = !notShowPass;
-                                      });
-                                    },
+                                    onPressed:
+                                        () => setState(
+                                          () => notShowPass = !notShowPass,
+                                        ),
                                   ),
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 16,
@@ -583,7 +643,6 @@ class _LoginScreenState extends State<LoginScreen>
                                 ),
                               ),
                             ),
-
                             const SizedBox(height: 20),
 
                             // Sign In Button
@@ -607,7 +666,6 @@ class _LoginScreenState extends State<LoginScreen>
                               child: Material(
                                 color: Colors.transparent,
                                 child: InkWell(
-                                  // Call the new login method
                                   onTap: _isLoading ? null : _loginUser,
                                   borderRadius: BorderRadius.circular(14),
                                   child: Center(
@@ -634,7 +692,6 @@ class _LoginScreenState extends State<LoginScreen>
                                 ),
                               ),
                             ),
-
                             const SizedBox(height: 18),
 
                             // Forgot Password
@@ -657,7 +714,6 @@ class _LoginScreenState extends State<LoginScreen>
                                 ),
                               ),
                             ),
-
                             const SizedBox(height: 20),
 
                             // Create Account Button
@@ -683,7 +739,6 @@ class _LoginScreenState extends State<LoginScreen>
                                 color: Colors.transparent,
                                 child: InkWell(
                                   onTap: () {
-                                    // Your SignupScreen navigation
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
@@ -711,7 +766,6 @@ class _LoginScreenState extends State<LoginScreen>
                           ],
                         ),
                       ),
-
                       const SizedBox(height: 30),
                     ],
                   ),
@@ -722,13 +776,5 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    _animationController.dispose();
-    super.dispose();
   }
 }

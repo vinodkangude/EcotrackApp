@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../model/complaint_model.dart';
+import 'dart:developer';
 
 class MyComplaintsController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -33,7 +34,7 @@ class MyComplaintsController {
                     doc.data() as Map<String, dynamic>,
                   );
                 } catch (e) {
-                  print('Error parsing complaint ${doc.id}: $e');
+                  log('Error parsing complaint ${doc.id}: $e');
                   // Skip invalid documents
                   return null;
                 }
@@ -57,11 +58,13 @@ class MyComplaintsController {
   Color getStatusColor(String status) {
     switch (status) {
       case 'Pending':
-        return const Color.fromRGBO(244, 67, 54, 1);
+        return const Color(0xFFEF5350); // Red
       case 'Assigned':
-        return const Color.fromRGBO(255, 152, 0, 1);
+        return const Color(0xFFFF9800); // Orange
+      case 'In Progress':
+        return const Color(0xFF1E90FF); // Blue ✅ नवीन
       case 'Resolved':
-        return const Color.fromRGBO(76, 175, 80, 1);
+        return const Color(0xFF4CAF50); // Green
       default:
         return Colors.grey;
     }
@@ -71,6 +74,7 @@ class MyComplaintsController {
     'All Status',
     'Pending',
     'Assigned',
+    'In Progress', // ✅ हे ADD करा
     'Resolved',
   ];
 

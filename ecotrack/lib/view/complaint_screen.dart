@@ -10,6 +10,9 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:ecotrack/services/cloudinary_service.dart';
 
 // ******************************************************
 // IMPORTS FOR MAP AND LOCATION
@@ -20,6 +23,7 @@ import 'package:intl/intl.dart';
 // ******************************************************
 
 import '../model/complaintmodel.dart';
+import '../services/auto_assignment_service.dart';
 
 // Reference design colors
 const Color kPrimaryGreen = Color(0xFF4CAF50);
@@ -30,8 +34,9 @@ const Color kCardBG = Colors.white;
 class ComplaintCategory {
   final String name;
   final IconData icon;
+  final String workerType;
 
-  const ComplaintCategory(this.name, this.icon);
+  const ComplaintCategory(this.name, this.icon, this.workerType);
 }
 
 class ComplaintScreen extends StatefulWidget {
@@ -45,11 +50,36 @@ class ComplaintScreen extends StatefulWidget {
 
 class _ComplaintScreenState extends State<ComplaintScreen> {
   final List<ComplaintCategory> categories = const [
-    ComplaintCategory('🗑 Garbage Collection', Icons.delete_outline),
-    ComplaintCategory('💨 Air Pollution', Icons.air_outlined),
-    ComplaintCategory('💧 Water Pollution', Icons.water_drop_outlined),
-    ComplaintCategory('🔊 Noise Pollution', Icons.volume_up_outlined),
-    ComplaintCategory('📝 Others', Icons.more_horiz),
+    ComplaintCategory(
+      '🗑 Garbage Collection',
+      Icons.delete_outline,
+      'Waste Collector', // ✅ Worker type match
+    ),
+    ComplaintCategory(
+      '💧 Water Leakage',
+      Icons.water_drop_outlined,
+      'Plumber', // ✅ Worker type match
+    ),
+    ComplaintCategory(
+      '🚧 Road Damage',
+      Icons.construction_outlined,
+      'Road Repair Worker', // ✅ Worker type match
+    ),
+    ComplaintCategory(
+      '💡 Street Light',
+      Icons.lightbulb_outline,
+      'Electrician', // ✅ Worker type match
+    ),
+    ComplaintCategory(
+      '🌳 Tree Fall',
+      Icons.park_outlined,
+      'Municipal Worker', // ✅ Worker type match
+    ),
+    ComplaintCategory(
+      '📝 Others',
+      Icons.more_horiz,
+      'Municipal Worker', // ✅ Default
+    ),
   ];
 
   late ComplaintCategory _selectedCategory;
@@ -149,9 +179,9 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
 
   // --- LOCATION AND STORAGE IMPLEMENTATION AREA ---
 
-  Future<String> _uploadImageToStorage(File imageFile) async {
+  Future<Map<String, String>> _uploadImageToStorage(File imageFile) async {
     try {
-      // Check Firebase Auth
+      // 🔐 Auth check (optional but good)
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) {
         throw Exception('User not logged in');
@@ -159,7 +189,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
 
       log('User authenticated: ${user.email}');
 
-      // Check file
+      // 📁 File check
       if (!await imageFile.exists()) {
         throw Exception('Image file not found');
       }
@@ -171,98 +201,18 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
         throw Exception('Image too large. Please select a smaller image');
       }
 
-      // Get Firebase Storage bucket
-      final storage = FirebaseStorage.instance;
-      log('Storage bucket: ${storage.bucket}');
+      // ☁️ Upload to Cloudinary
+      final result = await CloudinaryService.uploadImage(imageFile);
 
-      if (storage.bucket == null || storage.bucket!.isEmpty) {
-        throw Exception(
-          'Firebase Storage not configured. Please check Firebase Console',
-        );
+      if (result == null) {
+        throw Exception('Cloudinary upload failed');
       }
 
-      // Create unique filename
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final fileName = 'complaint_${user.uid}_$timestamp.jpg';
+      log('Image uploaded successfully');
+      log('URL: ${result['url']}');
+      log('Public ID: ${result['public_id']}');
 
-      log('Uploading to: complaint_pictures/$fileName');
-
-      // Create reference
-      final ref = storage.ref().child('complaint_pictures/$fileName');
-
-      // Upload with progress tracking
-      final uploadTask = ref.putFile(
-        imageFile,
-        SettableMetadata(
-          contentType: 'image/jpeg',
-          customMetadata: {
-            'uploadedBy': user.email ?? 'unknown',
-            'timestamp': timestamp.toString(),
-          },
-        ),
-      );
-
-      // Listen to state changes
-      uploadTask.snapshotEvents.listen(
-        (snapshot) {
-          final progress =
-              (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          log('Upload progress: ${progress.toStringAsFixed(1)}%');
-        },
-        onError: (error) {
-          log('Upload stream error: $error');
-        },
-      );
-
-      // Wait for completion with timeout
-      try {
-        final snapshot = await uploadTask.timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {
-            throw Exception('Upload timeout after 30 seconds');
-          },
-        );
-
-        log('Upload state: ${snapshot.state}');
-
-        if (snapshot.state != TaskState.success) {
-          throw Exception('Upload failed with state: ${snapshot.state}');
-        }
-
-        // Get download URL
-        final url = await ref.getDownloadURL();
-        log('Download URL obtained: $url');
-
-        return url;
-      } on TimeoutException {
-        uploadTask.cancel();
-        throw Exception(
-          'Upload timed out. Please check your internet connection',
-        );
-      }
-    } on FirebaseAuthException catch (e) {
-      log('Auth error: ${e.code}');
-      throw Exception('Authentication error: ${e.message}');
-    } on FirebaseException catch (e) {
-      log('Firebase error code: ${e.code}');
-      log('Firebase error message: ${e.message}');
-
-      if (e.code == 'storage/unauthorized') {
-        throw Exception(
-          'Storage permission denied. Please check Firebase rules',
-        );
-      } else if (e.code == 'storage/canceled' ||
-          e.code == 'storage/cancelled') {
-        throw Exception('Upload was cancelled');
-      } else if (e.code == 'storage/unknown') {
-        throw Exception(
-          'Storage not configured. Please enable Firebase Storage in console',
-        );
-      } else if (e.code == 'storage/object-not-found') {
-        throw Exception('Storage bucket not found');
-      } else {
-        throw Exception('Storage error: ${e.message ?? e.code}');
-      }
+      return result; // 🔥 contains url + public_id
     } on SocketException {
       throw Exception('No internet connection');
     } catch (e, stack) {
@@ -1153,6 +1103,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                           ],
                         ),
                         child: ElevatedButton.icon(
+                          // Submit button च्या onPressed मध्ये हे replace करा:
                           onPressed: () async {
                             final snackBar = SnackBar(
                               content: Text(
@@ -1168,23 +1119,23 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                               context,
                             ).showSnackBar(snackBar);
 
-                            String imageUrl = 'No image uploaded';
+                            String imageUrl = '';
+                            String publicId = '';
 
                             try {
-                              // 1. Upload image and get URL (if any)
+                              // Step 1: Image upload
                               if (_selectedImage != null) {
-                                imageUrl = await _uploadImageToStorage(
+                                final result = await _uploadImageToStorage(
                                   _selectedImage!,
                                 );
+                                imageUrl = result['url']!;
+                                publicId = result['public_id']!;
                               }
 
-                              // 2. Prepare Complaint Controller
-                              final String currentTimestamp =
-                                  Timestamp.now().toDate().toIso8601String();
-
-                              // NEW CODE - USE THIS
+                              // Step 2: Complaint Controller तयार करा
                               ComplaintController complaintControllerObj =
                                   ComplaintController.create(
+                                    publicId: publicId,
                                     name:
                                         widget.usernamemodelObj?.username ?? '',
                                     id: null,
@@ -1197,6 +1148,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                                         widget.usernamemodelObj?.email ??
                                         'anonymous@ecotrack.com',
                                     category: _selectedCategory.name,
+                                    workerType: _selectedCategory.workerType,
                                     description:
                                         _descriptionController.text.trim(),
                                     priority: _selectedPriority,
@@ -1212,12 +1164,46 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                                     ).format(DateTime.now()),
                                   );
 
-                              // 3. Save to Firestore (Model handles ID embedding)
-                              await Complaintmodel().addComplaintData(
-                                complaintControllerObj.getComplaintMap(),
-                              );
+                              // Step 3: ✅ Firestore मध्ये save करा — ID मिळवा
+                              final String complaintId = await Complaintmodel()
+                                  .addComplaintData(
+                                    complaintControllerObj.getComplaintMap(),
+                                  );
 
-                              // 4. *** UPDATE CITIZEN'S TOTAL AND PENDING COUNTS ***
+                              // ✅ Document मध्ये ID update करा
+                              await FirebaseFirestore.instance
+                                  .collection('complaints')
+                                  .doc(complaintId)
+                                  .update({'id': complaintId});
+
+                              log('✅ Complaint saved: $complaintId');
+
+                              // Step 4: ✅ Auto Assignment
+                              final autoService = AutoAssignmentService();
+                              final assignResult = await autoService
+                                  .assignWorker(
+                                    complaintId: complaintId,
+                                    complaintCategory: _selectedCategory.name,
+                                    complaintLocation:
+                                        _currentLocationCoordinates!,
+                                    complaintTitle:
+                                        _titleController.text.trim(),
+                                    complaintDescription:
+                                        _descriptionController.text.trim(),
+                                  );
+
+                              if (assignResult.success) {
+                                log(
+                                  '✅ Assigned to: ${assignResult.workerName} '
+                                  '(${assignResult.distanceKm?.toStringAsFixed(1)} km)',
+                                );
+                              } else {
+                                log(
+                                  '⚠️ Auto assign failed: ${assignResult.errorMessage}',
+                                );
+                              }
+
+                              // Step 5: Citizen counts update
                               final String userEmail =
                                   widget.usernamemodelObj?.email ?? '';
                               if (userEmail.isNotEmpty &&
@@ -1225,20 +1211,40 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                                 await _updateCitizenComplaintCounts(userEmail);
                               }
 
-                              // Success Feedback
+                              // Step 6: Success feedback
+                              // Step 6: Success feedback
                               if (mounted) {
                                 ScaffoldMessenger.of(
                                   context,
                                 ).removeCurrentSnackBar();
+
+                                String message;
+                                Color bgColor;
+
+                                if (assignResult.success) {
+                                  message =
+                                      '✅ Complaint submitted! Assigned to ${assignResult.workerName}';
+                                  bgColor = kPrimaryGreen;
+                                } else if (assignResult.isPending) {
+                                  // ✅ Worker नाही/busy — complaint Pending ठेवली
+                                  message =
+                                      '✅ Complaint submitted! Will be assigned to a worker soon.';
+                                  bgColor = Colors.orange;
+                                } else {
+                                  message =
+                                      '✅ Complaint submitted successfully!';
+                                  bgColor = kPrimaryGreen;
+                                }
+
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      'Complaint Submitted Successfully!',
+                                      message,
                                       style: GoogleFonts.inter(
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    backgroundColor: kPrimaryGreen,
+                                    backgroundColor: bgColor,
                                     behavior: SnackBarBehavior.floating,
                                     duration: const Duration(seconds: 3),
                                     shape: RoundedRectangleBorder(
@@ -1246,7 +1252,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                                     ),
                                   ),
                                 );
-                                Navigator.of(context).pop();
+                                Navigator.of(context).pop(); // ✅ नेहमी pop होईल
                               }
                             } on FirebaseException catch (e) {
                               if (mounted) {
@@ -1256,7 +1262,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      'Submission failed (DB Error): ${e.message}',
+                                      'Submission failed: ${e.message}',
                                       style: GoogleFonts.inter(
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -1273,7 +1279,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      'An unexpected error occurred: ${e.toString()}',
+                                      'Error: ${e.toString()}',
                                       style: GoogleFonts.inter(
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -1284,6 +1290,7 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                               }
                             }
                           },
+
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.transparent,
                             shadowColor: Colors.transparent,

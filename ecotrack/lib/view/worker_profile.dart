@@ -121,7 +121,10 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen>
                     children: [
                       GestureDetector(
                         onTap: () {
-                          Navigator.pop(context);
+                          print(
+                            '🔵 Returning worker: ${_currentWorker.profilePhotoUrl}',
+                          );
+                          Navigator.pop(context, _currentWorker);
                         },
                         child: Container(
                           margin: const EdgeInsets.all(10),
@@ -237,23 +240,62 @@ class _WorkerProfileScreenState extends State<WorkerProfileScreen>
                                       ).withOpacity(0.3),
                                       child: CircleAvatar(
                                         radius: 62,
-                                        // Use Model's File (if just taken) or URL (from Firebase)
-                                        backgroundImage:
-                                            w.profileImageFile != null
-                                                ? FileImage(w.profileImageFile!)
-                                                    as ImageProvider
-                                                : (w.profilePhotoUrl != null &&
-                                                    w
-                                                        .profilePhotoUrl!
-                                                        .isNotEmpty)
-                                                ? NetworkImage(
-                                                  w.profilePhotoUrl!,
-                                                )
-                                                : const NetworkImage(
-                                                  'https://ui-avatars.com/api/?name=W&background=1E90FF&color=fff&size=150',
-                                                ),
                                         backgroundColor: const Color(
                                           0xFFF0F4F8,
+                                        ),
+                                        child: ClipOval(
+                                          child:
+                                              w.profileImageFile != null
+                                                  ? Image.file(
+                                                    w.profileImageFile!,
+                                                    width: 124,
+                                                    height: 124,
+                                                    fit: BoxFit.cover,
+                                                  )
+                                                  : Image.network(
+                                                    w
+                                                                .profilePhotoUrl
+                                                                ?.isNotEmpty ==
+                                                            true
+                                                        ? w.profilePhotoUrl!
+                                                        : 'https://ui-avatars.com/api/?name=${w.fullName}&background=1E90FF&color=fff&size=150',
+                                                    width: 124,
+                                                    height: 124,
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder: (
+                                                      context,
+                                                      error,
+                                                      stackTrace,
+                                                    ) {
+                                                      return Container(
+                                                        width: 124,
+                                                        height: 124,
+                                                        color: const Color(
+                                                          0xFF1E90FF,
+                                                        ).withOpacity(0.3),
+                                                        child: Center(
+                                                          child: Text(
+                                                            w
+                                                                    .fullName
+                                                                    .isNotEmpty
+                                                                ? w.fullName[0]
+                                                                    .toUpperCase()
+                                                                : 'W',
+                                                            style:
+                                                                const TextStyle(
+                                                                  fontSize: 40,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                  color:
+                                                                      Colors
+                                                                          .white,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
                                         ),
                                       ),
                                     ),

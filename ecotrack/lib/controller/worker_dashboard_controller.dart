@@ -2,6 +2,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../model/workermodel.dart';
+import 'dart:developer';
 
 class WorkerDashboardController extends ChangeNotifier {
   WorkerModel? _currentWorker;
@@ -20,25 +21,28 @@ class WorkerDashboardController extends ChangeNotifier {
 
     try {
       // Query worker by loginEmail field
-      final querySnapshot = await FirebaseFirestore.instance
-          .collection('workers')
-          .where('loginEmail', isEqualTo: workerEmail)
-          .limit(1)
-          .get();
+      final querySnapshot =
+          await FirebaseFirestore.instance
+              .collection('workers')
+              .where('loginEmail', isEqualTo: workerEmail)
+              .limit(1)
+              .get();
 
       if (querySnapshot.docs.isNotEmpty) {
         _currentWorker = WorkerModel.fromFirestore(querySnapshot.docs.first);
-        print('✅ Worker stats loaded: '
-            'Total=${_currentWorker?.totalComplaints}, '
-            'Pending=${_currentWorker?.pendingComplaints}, '
-            'Solved=${_currentWorker?.solvedComplaints}');
+        log(
+          '✅ Worker stats loaded: '
+          'Total=${_currentWorker?.totalComplaints}, '
+          'Pending=${_currentWorker?.pendingComplaints}, '
+          'Solved=${_currentWorker?.solvedComplaints}',
+        );
       } else {
         _error = 'Worker not found';
-        print('⚠️ Worker not found with email: $workerEmail');
+        log('⚠️ Worker not found with email: $workerEmail');
       }
     } catch (e) {
       _error = 'Error loading worker stats: $e';
-      print('❌ Error fetching worker stats: $e');
+      log('❌ Error fetching worker stats: $e');
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -53,11 +57,11 @@ class WorkerDashboardController extends ChangeNotifier {
         .limit(1)
         .snapshots()
         .map((snapshot) {
-      if (snapshot.docs.isNotEmpty) {
-        _currentWorker = WorkerModel.fromFirestore(snapshot.docs.first);
-        return _currentWorker;
-      }
-      return null;
-    });
+          if (snapshot.docs.isNotEmpty) {
+            _currentWorker = WorkerModel.fromFirestore(snapshot.docs.first);
+            return _currentWorker;
+          }
+          return null;
+        });
   }
 }

@@ -1500,9 +1500,14 @@ class _AdminDashboardState extends State<AdminDashboard>
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
+                  // Quick Action cards मध्ये असं add कर:
                   onTap: () {
                     if (title == 'Go to Users') {
                       widget.navigateTo('Manage Users');
+                    } else if (title == 'View Complaints') {
+                      widget.navigateTo('Complaints Overview');
+                    } else if (title == 'Open Analytics') {
+                      widget.navigateTo('Analytics');
                     }
                   },
                   child: Padding(

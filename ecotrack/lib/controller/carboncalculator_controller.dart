@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../model/carbon_footprint_points_model.dart';
 import '../model/carbonfootprint_model.dart';
+import 'dart:developer';
 
 class CarbonCalculatorController extends ChangeNotifier {
   final CarbonFootprintModel model = CarbonFootprintModel();
@@ -81,13 +82,13 @@ class CarbonCalculatorController extends ChangeNotifier {
     }
 
     try {
-      print('💾 Saving carbon footprint data...');
-      print('👤 User: $userEmail');
-      print('📊 Total Footprint: ${totalFootprint.toStringAsFixed(1)} kg CO₂');
+      log('💾 Saving carbon footprint data...');
+      log('👤 User: $userEmail');
+      log('📊 Total Footprint: ${totalFootprint.toStringAsFixed(1)} kg CO₂');
 
       // Calculate points
       int points = pointsModel.calculatePointsFromFootprint(totalFootprint);
-      print('🏆 Points to be awarded: $points');
+      log('🏆 Points to be awarded: $points');
 
       // Add points to citizen
       bool success = await pointsModel.addCarbonFootprintPoints(
@@ -110,7 +111,7 @@ class CarbonCalculatorController extends ChangeNotifier {
         };
       }
     } catch (e) {
-      print('❌ Error saving carbon footprint: $e');
+      log('❌ Error saving carbon footprint: $e');
       return {
         'success': false,
         'message': 'Error: ${e.toString()}',

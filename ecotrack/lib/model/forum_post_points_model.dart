@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:developer';
 
 class ForumPostPointsModel {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -21,17 +22,17 @@ class ForumPostPointsModel {
   // ============================================================
   Future<bool> addForumPostPoints({required String citizenEmail}) async {
     try {
-      print('🎯 Starting to add forum post points for: $citizenEmail');
+      log('🎯 Starting to add forum post points for: $citizenEmail');
 
       if (citizenEmail.isEmpty) {
-        print('❌ Citizen email is empty');
+        log('❌ Citizen email is empty');
         return false;
       }
 
-      print('🏆 Points to award: $FORUM_POST_POINTS points');
+      log('🏆 Points to award: $FORUM_POST_POINTS points');
 
       // 1️⃣ Update ecoPoints in citizens collection
-      print('📝 Step 1: Updating citizens collection...');
+      log('📝 Step 1: Updating citizens collection...');
       final citizenRef = _firestore.collection('citizens').doc(citizenEmail);
       final citizenDoc = await citizenRef.get();
 
@@ -39,27 +40,27 @@ class ForumPostPointsModel {
         await citizenRef.update({
           'ecoPoints': FieldValue.increment(FORUM_POST_POINTS),
         });
-        print('✅ Added $FORUM_POST_POINTS points to citizens collection');
+        log('✅ Added $FORUM_POST_POINTS points to citizens collection');
       } else {
-        print('⚠️ Citizen document does not exist: $citizenEmail');
+        log('⚠️ Citizen document does not exist: $citizenEmail');
         // You can choose to create the document or just skip
       }
 
       // 2️⃣ Update citizenProgress collection
-      print('📝 Step 2: Updating citizenProgress collection...');
+      log('📝 Step 2: Updating citizenProgress collection...');
       final progressRef = _firestore
           .collection('citizenProgress')
           .doc(citizenEmail);
       final progressDoc = await progressRef.get();
 
       if (progressDoc.exists) {
-        print('📄 CitizenProgress document exists, updating...');
+        log('📄 CitizenProgress document exists, updating...');
 
         // Get current week number (1-4)
         int currentWeek = _getCurrentWeekNumber();
         String weekField = 'week$currentWeek';
 
-        print('📅 Current week: $currentWeek (field: $weekField)');
+        log('📅 Current week: $currentWeek (field: $weekField)');
 
         // Update ecoPoints, shareAwareness in pointsBreakdown, and current week
         await progressRef.update({
@@ -73,7 +74,7 @@ class ForumPostPointsModel {
           '✅ Added $FORUM_POST_POINTS points to: ecoPoints, shareAwareness, and $weekField',
         );
       } else {
-        print('📝 CitizenProgress document does not exist, creating new...');
+        log('📝 CitizenProgress document does not exist, creating new...');
 
         int currentWeek = _getCurrentWeekNumber();
 
@@ -104,8 +105,8 @@ class ForumPostPointsModel {
       );
       return true;
     } catch (e, stackTrace) {
-      print('❌ Error adding forum post points: $e');
-      print('📍 Stack trace: $stackTrace');
+      log('❌ Error adding forum post points: $e');
+      log('📍 Stack trace: $stackTrace');
       return false;
     }
   }

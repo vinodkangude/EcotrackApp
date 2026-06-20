@@ -46,7 +46,7 @@ class WorkerTaskController with ChangeNotifier {
     // ✅ Simple query without orderBy to avoid index issues
     _firestore
         .collection('complaints')
-        .where('workerEmail', isEqualTo: _workerEmail)
+        .where('assignedWorker', isEqualTo: _workerEmail)
         .snapshots()
         .listen(
           (snapshot) {

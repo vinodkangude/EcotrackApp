@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ecotrack/services/cloudinary_service.dart';
 import 'dart:math' as math;
 
 import 'package:image_picker/image_picker.dart';
@@ -43,7 +44,6 @@ class _AddNewProductScreenState extends State<AddNewProductScreen>
 
   final ImagePicker _picker = ImagePicker();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseStorage _storage = FirebaseStorage.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   final List<String> _categories = [
@@ -121,15 +121,24 @@ class _AddNewProductScreenState extends State<AddNewProductScreen>
     if (_selectedImage == null) return null;
 
     try {
-      String fileName =
-          'product_storage/${DateTime.now().millisecondsSinceEpoch}.jpg';
-      Reference storageRef = _storage.ref().child(fileName);
+      final fileSize = await _selectedImage!.length();
+      if (fileSize > 5 * 1024 * 1024) {
+        _showSnackBar(
+          'Image too large. 5MB peksha kami image nivad.',
+          isError: true,
+        );
+        return null;
+      }
 
-      UploadTask uploadTask = storageRef.putFile(_selectedImage!);
-      TaskSnapshot snapshot = await uploadTask;
+      // ✅ Cloudinary upload
+      final result = await CloudinaryService.uploadImage(_selectedImage!);
 
-      String downloadUrl = await snapshot.ref.getDownloadURL();
-      return downloadUrl;
+      if (result == null) {
+        _showSnackBar('Image upload failed. Try again.', isError: true);
+        return null;
+      }
+
+      return result['url']; // ✅ URL return karo
     } catch (e) {
       _showSnackBar('Error uploading image: $e', isError: true);
       return null;

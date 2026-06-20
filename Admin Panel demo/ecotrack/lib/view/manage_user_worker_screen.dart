@@ -233,7 +233,7 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
 
         if (showCitizens) {
           // Citizen-specific fields
-          final totalComplaints = (data['total'] as int?) ?? 0;
+          final totalComplaints = _safeInt(data['total']);
 
           // ✅ FIX 1: Use 'fakeRate' field (from DB) as the 'fakeComplaintsCount'
           // Safely read it as a number (int or double)
@@ -243,7 +243,11 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
                   ? rawFakeRate
                   : (rawFakeRate is double ? rawFakeRate.round() : 0);
 
-          final verifiedComplaints = (data['verifiedComplaints'] as int?) ?? 0;
+          final dynamic rawVerified = data['verifiedComplaints'];
+          final int verifiedComplaints =
+              rawVerified is int
+                  ? rawVerified
+                  : int.tryParse(rawVerified?.toString() ?? '0') ?? 0;
 
           final fakeRateValue =
               totalComplaints > 0
@@ -449,6 +453,14 @@ class _ManageUsersPageState extends State<ManageUsersPage> {
     );
   }
   // --- END BULK ACTIONS LOGIC ---
+
+  // Helper function वापरा (class च्या आत add करा):
+  int _safeInt(dynamic value) {
+    if (value is int) return value;
+    if (value is double) return value.round();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
 
   // --- HELPER METHODS (omitted for brevity) ---
   void _showStyledSnackBar(String message, Color color) {

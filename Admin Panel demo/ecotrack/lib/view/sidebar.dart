@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
+import 'admin_login_screen.dart';
+
 class EcoTrackSidebar extends StatefulWidget {
   final String currentPage;
   final Function(String) onNavigate;
@@ -47,8 +49,21 @@ class _EcoTrackSidebarState extends State<EcoTrackSidebar> {
               ),
               ElevatedButton(
                 onPressed: () {
-                  Navigator.pop(context);
-                  // Add your logout logic here
+                  Navigator.pop(context); // dialog बंद करा
+
+                  // Login page वर navigate करा (सगळे pages remove करून)
+                  Navigator.of(context).pushAndRemoveUntil(
+                    PageRouteBuilder(
+                      pageBuilder:
+                          (context, animation, secondaryAnimation) =>
+                              const AdminLoginScreen(),
+                      transitionsBuilder:
+                          (context, animation, secondaryAnimation, child) =>
+                              FadeTransition(opacity: animation, child: child),
+                      transitionDuration: const Duration(milliseconds: 600),
+                    ),
+                    (route) => false, // सगळे previous routes remove होतील
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFEF4444),

@@ -1,6 +1,7 @@
 // lib/services/migration_service.dart
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:developer';
 
 class MigrationService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -8,7 +9,7 @@ class MigrationService {
   /// Migrate all existing citizens to citizenProgress collection
   Future<Map<String, dynamic>> migrateAllExistingCitizens() async {
     try {
-      print('🔄 Starting migration...');
+      log('🔄 Starting migration...');
 
       // Get all citizens
       QuerySnapshot citizens = await _firestore.collection('citizens').get();
@@ -55,33 +56,33 @@ class MigrationService {
             });
 
             created++;
-            print('✅ Created: $email ($created/$total)');
+            log('✅ Created: $email ($created/$total)');
           } else {
             skipped++;
-            print('⏭️  Skipped: $email (already exists)');
+            log('⏭️  Skipped: $email (already exists)');
           }
         } catch (e) {
           failed++;
           failedEmails.add(doc.id);
-          print('❌ Failed: ${doc.id} - Error: $e');
+          log('❌ Failed: ${doc.id} - Error: $e');
         }
       }
 
-      print('\n' + '=' * 50);
-      print('✅ MIGRATION COMPLETE!');
-      print('=' * 50);
-      print('📊 Total citizens: $total');
-      print('✅ Successfully created: $created');
-      print('⏭️  Skipped (already exists): $skipped');
-      print('❌ Failed: $failed');
+      log('\n' + '=' * 50);
+      log('✅ MIGRATION COMPLETE!');
+      log('=' * 50);
+      log('📊 Total citizens: $total');
+      log('✅ Successfully created: $created');
+      log('⏭️  Skipped (already exists): $skipped');
+      log('❌ Failed: $failed');
 
       if (failedEmails.isNotEmpty) {
-        print('\n⚠️  Failed emails:');
+        log('\n⚠️  Failed emails:');
         for (var email in failedEmails) {
-          print('   - $email');
+          log('   - $email');
         }
       }
-      print('=' * 50 + '\n');
+      log('=' * 50 + '\n');
 
       return {
         'success': true,
@@ -92,7 +93,7 @@ class MigrationService {
         'failedEmails': failedEmails,
       };
     } catch (e) {
-      print('❌ Migration failed: $e');
+      log('❌ Migration failed: $e');
       return {'success': false, 'error': e.toString()};
     }
   }
@@ -118,7 +119,7 @@ class MigrationService {
                 : '0',
       };
     } catch (e) {
-      print('Error checking migration status: $e');
+      log('Error checking migration status: $e');
       return {};
     }
   }
@@ -131,7 +132,7 @@ class MigrationService {
           await _firestore.collection('citizenProgress').doc(email).get();
 
       if (progressDoc.exists) {
-        print('⚠️  Progress already exists for $email');
+        log('⚠️  Progress already exists for $email');
         return true;
       }
 
@@ -140,7 +141,7 @@ class MigrationService {
           await _firestore.collection('citizens').doc(email).get();
 
       if (!citizenDoc.exists) {
-        print('❌ Citizen not found: $email');
+        log('❌ Citizen not found: $email');
         return false;
       }
 
@@ -171,10 +172,10 @@ class MigrationService {
         'lastUpdated': FieldValue.serverTimestamp(),
       });
 
-      print('✅ Successfully migrated: $email');
+      log('✅ Successfully migrated: $email');
       return true;
     } catch (e) {
-      print('❌ Error migrating user: $e');
+      log('❌ Error migrating user: $e');
       return false;
     }
   }
@@ -182,7 +183,7 @@ class MigrationService {
   /// Delete all progress documents (use with caution!)
   Future<Map<String, dynamic>> deleteAllProgress() async {
     try {
-      print('🗑️  Deleting all progress documents...');
+      log('🗑️  Deleting all progress documents...');
 
       QuerySnapshot progressDocs =
           await _firestore.collection('citizenProgress').get();
@@ -205,7 +206,7 @@ class MigrationService {
         }
 
         deleted++;
-        print('🗑️  Deleted: ${doc.id} ($deleted/$total)');
+        log('🗑️  Deleted: ${doc.id} ($deleted/$total)');
       }
 
       // Commit remaining operations
@@ -213,11 +214,11 @@ class MigrationService {
         await batch.commit();
       }
 
-      print('✅ All progress documents deleted!');
+      log('✅ All progress documents deleted!');
 
       return {'success': true, 'deleted': deleted};
     } catch (e) {
-      print('❌ Error deleting progress: $e');
+      log('❌ Error deleting progress: $e');
       return {'success': false, 'error': e.toString()};
     }
   }

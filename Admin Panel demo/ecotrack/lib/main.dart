@@ -5,32 +5,27 @@ import 'controller/add_worker_controller.dart';
 import 'controller/layout_wrapper.dart';
 import 'controller/complaint_controller.dart';
 import 'controller/select_worker_controller.dart';
-
+import 'view/admin_login_screen.dart'; 
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-
   await Firebase.initializeApp(
     options: const FirebaseOptions(
-      apiKey: "AIzaSyD06FCHhTa6rbtA7Ki9mRWWZt0QZpD5yvc",
-      appId: "1:246315210121:android:c8c287be9ce01de7ff3d58",
-      messagingSenderId: "246315210121",
-      projectId: "ecotrack2-62b37",
-      storageBucket: "ecotrack2-62b37.firebasestorage.app",
+      apiKey: "",
+      appId: "",
+      messagingSenderId: "",
+      projectId: "",
+      storageBucket: "",
     ),
   );
 
-  // MultiProvider मध्ये दोन्ही Controllers inject करा
   runApp(
     MultiProvider(
       providers: [
-        // Existing ComplaintController
         ChangeNotifierProvider(create: (context) => ComplaintController()),
-  
-        // 🔥 नवीन WorkerController add केला
         ChangeNotifierProvider(create: (context) => WorkerController()),
-        ChangeNotifierProvider(create: (context) => SelectWorkerController())
+        ChangeNotifierProvider(create: (context) => SelectWorkerController()),
       ],
       child: const MyApp(),
     ),
@@ -45,7 +40,7 @@ class MyApp extends StatelessWidget {
     return const MaterialApp(
       debugShowCheckedModeBanner: false,
       title: "EcoTrack Admin",
-      home: AdminLayoutWrapper(),
+      home: AdminLoginScreen(), // ← AdminLayoutWrapper बदलून हे लिही
     );
   }
 }

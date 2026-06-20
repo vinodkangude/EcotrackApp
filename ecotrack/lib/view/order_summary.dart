@@ -155,18 +155,24 @@ class _OrderSummaryScreenState extends State<OrderSummaryScreen> {
 
   void openCheckout() {
     var options = {
-      'key': 'rzp_test_1DP5mmOlF5G5ag', // ⚠️ Dummy test key
-      'amount': grandTotal * 100, // in paise
+      'key': 'rzp_test_Sd5ZmS0wvbjr3y', // ✅ Tuzha real test key
+      'amount': (grandTotal * 100).toInt(), // ✅ int hava, double nahi
       'name': 'EcoTrack AI',
       'description': 'Eco Product Purchase',
-      'prefill': {'contact': '9697718585', 'email': 'testuser@gmail.com'},
+      'prefill': {
+        'contact': widget.customerMobile, // ✅ Real number
+        'email': usernamemodelObj?.email ?? 'user@ecotrack.com', // ✅ Real email
+      },
       'theme': {'color': '#43A047'},
     };
 
     try {
       _razorpay.open(options);
     } catch (e) {
-      debugPrint('Error: $e');
+      debugPrint('Razorpay Error: $e');
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Payment error: $e')));
     }
   }
 

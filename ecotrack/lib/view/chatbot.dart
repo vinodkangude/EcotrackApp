@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
-// --- Gemini API Key ---
-const String _geminiApiKey = 'AIzaSyARYFJW0vlIi4YHsxZ3KOfW9xY2NDCWlTI';
+// --- Groq API Key ---
+const String _groqApiKey =
+    '';
 
 // --- Color Palette ---
 const Color kBackgroundColorStart = Color(0xFFE3F3F3);
@@ -18,20 +19,20 @@ const Color kAppBarTextColor = Color(0xFF333333);
 const Color kHintTextColor = Color(0xFF888888);
 const Color kOnlineStatusColor = Color(0xFF2DB684);
 
-// Chat message model
 class ChatMessage {
   final String text;
   final bool isUser;
   final bool isAqiInfo;
+  final bool isError;
 
   ChatMessage({
     required this.text,
     required this.isUser,
     this.isAqiInfo = false,
+    this.isError = false,
   });
 }
 
-// --- Chat Screen ---
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
@@ -45,17 +46,13 @@ class _ChatScreenState extends State<ChatScreen> {
   final List<ChatMessage> _messages = [];
   bool _isLoading = false;
 
-  // --- Gemini state ---
-  GenerativeModel? _model;
-  ChatSession? _chat;
-
   @override
   void initState() {
     super.initState();
     _messages.addAll([
       ChatMessage(
         text:
-            "Hello! I'm EcoMate, your eco-friendly assistant. I'm here to help you with environmental questions, eco tips, and guide you through EcoTrack AI features! 🧘‍♀️",
+            "Hello! I'm EcoMate, your eco-friendly assistant. I'm here to help you with environmental questions, eco tips, and guide you through EcoTrack AI features! 🌿",
         isUser: false,
       ),
       ChatMessage(
@@ -64,21 +61,6 @@ class _ChatScreenState extends State<ChatScreen> {
         isUser: false,
       ),
     ]);
-
-    _model = GenerativeModel(
-      model: 'gemini-2.5-flash',
-      apiKey: _geminiApiKey,
-      systemInstruction: Content.system("""
-        You are EcoMate, an AI assistant that ONLY answers questions related to the environment, sustainability, ecology, pollution, green practices, or eco-friendly topics. 🌍
-
-        If a user asks a question that is not related to the environment, politely refuse and say:
-        "Sorry, I can only help with environment-related questions. 🌱"
-
-        Keep responses clear, concise, and user-friendly.
-        """),
-    );
-
-    _chat = _model!.startChat();
   }
 
   @override
@@ -108,7 +90,7 @@ class _ChatScreenState extends State<ChatScreen> {
     "tree",
     "garbage",
     "compost",
-    "emmisions",
+    "emissions",
     "conservation",
     "wildlife",
     "energy",
@@ -120,10 +102,48 @@ class _ChatScreenState extends State<ChatScreen> {
     "environmentally",
     "eco-friendly",
     "eco friendly",
+    "dispose",
+    "nitrogen",
+    "oxygen",
+    "ozone",
+    "greenhouse",
+    "deforestation",
+    "renewable",
   ];
 
   bool _isEnvironmentTopic(String input) {
     return _environmentKeywords.any((kw) => input.toLowerCase().contains(kw));
+  }
+
+  String _cleanMarkdown(String text) {
+    text = text.replaceAllMapped(
+      RegExp(r'\*\*(.+?)\*\*', dotAll: true),
+      (m) => m.group(1) ?? '',
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'\*(.+?)\*', dotAll: true),
+      (m) => m.group(1) ?? '',
+    );
+    text = text.replaceAll(RegExp(r'#{1,6}\s?'), '');
+    text = text.replaceAll(RegExp(r'^\*\s', multiLine: true), '🔹 ');
+    text = text.replaceAll(RegExp(r'^-\s', multiLine: true), '🔹 ');
+    text = text.replaceAll('**', '').replaceAll('__', '');
+    return text.trim();
+  }
+
+  String _getFriendlyError(dynamic error) {
+    final errStr = error.toString().toLowerCase();
+    if (errStr.contains('503') || errStr.contains('unavailable')) {
+      return "EcoMate is a bit busy right now 🌿\nPlease try again in a moment!";
+    } else if (errStr.contains('network') || errStr.contains('socket')) {
+      return "No internet connection 📶\nPlease check your network and try again.";
+    } else if (errStr.contains('quota') || errStr.contains('limit')) {
+      return "Daily limit reached 🌙\nPlease try again tomorrow.";
+    } else if (errStr.contains('timeout')) {
+      return "Request timed out ⏱️\nPlease try again.";
+    } else {
+      return "Something went wrong 🌱\nPlease try again!";
+    }
   }
 
   void _handleSubmitted(String text) {
@@ -147,20 +167,16 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         );
       });
+      _scrollToBottom();
       return;
     }
 
-    _getGeminiResponse(text)
+    _getGroqResponse(text)
         .then((response) {
+          final cleaned = _cleanMarkdown(response);
           setState(() {
             _isLoading = false;
-            if (response.toLowerCase().contains("[show_aqi_info]")) {
-              _messages.add(
-                ChatMessage(text: "AQI Info", isUser: false, isAqiInfo: true),
-              );
-            } else {
-              _messages.add(ChatMessage(text: response, isUser: false));
-            }
+            _messages.add(ChatMessage(text: cleaned, isUser: false));
           });
           _scrollToBottom();
         })
@@ -169,8 +185,9 @@ class _ChatScreenState extends State<ChatScreen> {
             _isLoading = false;
             _messages.add(
               ChatMessage(
-                text: "API Error:\n${error.toString()}",
+                text: _getFriendlyError(error),
                 isUser: false,
+                isError: true,
               ),
             );
           });
@@ -178,20 +195,47 @@ class _ChatScreenState extends State<ChatScreen> {
         });
   }
 
-  Future<String> _getGeminiResponse(String prompt) async {
-    if (_chat == null) {
-      throw Exception('Chat session not initialized.');
-    }
-    try {
-      final response = await _chat!.sendMessage(Content.text(prompt));
-      final text = response.text;
-      if (text == null) {
-        throw Exception('No response from API.');
-      }
-      return text;
-    } catch (e) {
-      debugPrint('Error sending message to Gemini: $e');
-      rethrow;
+  Future<String> _getGroqResponse(String prompt) async {
+    final response = await http.post(
+      Uri.parse('https://.groq.com/openai/v1/chat/completions'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $_groqApiKey',
+      },
+      body: jsonEncode({
+        'model': 'llama-3.1-8b-instant',
+        'messages': [
+          {
+            'role': 'system',
+            'content': '''You are EcoMate, an AI assistant for EcoTrack app. 🌍
+You ONLY answer questions related to environment, sustainability,
+ecology, pollution, green practices, or eco-friendly topics.
+
+RESPONSE STYLE RULES:
+- Always start with a relevant emoji + short intro line
+- Use emojis frequently
+- Break info into short points:
+  🔹 Point one
+  🔹 Point two
+- Keep each point SHORT (1 line max)
+- Add a friendly closing line with emoji
+- NEVER use **, *, ##, _, or backticks
+- Plain text only
+
+If not environment-related, reply:
+"Sorry, I can only help with environment-related questions. 🌱"''',
+          },
+          {'role': 'user', 'content': prompt},
+        ],
+        'max_tokens': 500,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['choices'][0]['message']['content'];
+    } else {
+      throw Exception('API Error: ${response.statusCode}');
     }
   }
 
@@ -233,6 +277,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (index < _messages.length) {
                     final message = _messages[index];
                     if (message.isAqiInfo) return _buildAqiInfoMessage();
+                    if (message.isError)
+                      return _buildErrorMessage(message.text);
                     return message.isUser
                         ? _buildUserMessage(message.text)
                         : _buildBotMessage(message.text);
@@ -260,9 +306,7 @@ class _ChatScreenState extends State<ChatScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             GestureDetector(
-              onTap: () {
-                Navigator.of(context).pop();
-              },
+              onTap: () => Navigator.of(context).pop(),
               child: const Icon(Icons.arrow_back, color: kAppBarTextColor),
             ),
             Row(
@@ -306,122 +350,7 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  /// Updated Bot Message with Bold Headers (without asterisks)
   Widget _buildBotMessage(String text) {
-    final lines = text.split('\n');
-    final processedItems = <Map<String, dynamic>>[];
-
-    for (var line in lines) {
-      final trimmed = line.trim();
-
-      // Check if line starts with "* **" pattern (bold header with asterisks)
-      if (trimmed.startsWith('* **') || trimmed.startsWith('**')) {
-        // Extract the content between ** markers
-        final withoutStar =
-            trimmed.startsWith('* **')
-                ? trimmed.substring(4)
-                : trimmed.substring(2);
-
-        // Split by ** to separate header and description
-        final parts = withoutStar.split('**');
-
-        if (parts.length >= 2) {
-          final header = parts[0].trim();
-          final description = parts.sublist(1).join('').trim();
-
-          processedItems.add({'header': header, 'description': description});
-        }
-      } else if (trimmed.startsWith('*')) {
-        // Regular bullet point without bold
-        processedItems.add({
-          'header': null,
-          'description': trimmed.substring(1).trim(),
-        });
-      }
-    }
-
-    // If we found formatted items, display them
-    if (processedItems.isNotEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              backgroundColor: const Color(0xFF2DB684),
-              radius: 16,
-              child: Image.asset(
-                'assets/svg/chatboticon.png',
-                height: 18,
-                width: 18,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: const BoxDecoration(
-                  color: kBotBubbleColor,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(4),
-                    topRight: Radius.circular(16),
-                    bottomLeft: Radius.circular(16),
-                    bottomRight: Radius.circular(16),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: List.generate(processedItems.length, (index) {
-                    final item = processedItems[index];
-                    final header = item['header'];
-                    final description = item['description'];
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "${index + 1}. ",
-                            style: const TextStyle(
-                              fontSize: 15,
-                              color: kAppBarTextColor,
-                            ),
-                          ),
-                          Expanded(
-                            child: RichText(
-                              text: TextSpan(
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  color: kAppBarTextColor,
-                                  height: 1.4,
-                                ),
-                                children: [
-                                  if (header != null)
-                                    TextSpan(
-                                      text: '$header ',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  TextSpan(text: description),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Default rendering for non-formatted text
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -448,10 +377,74 @@ class _ChatScreenState extends State<ChatScreen> {
                   bottomLeft: Radius.circular(16),
                   bottomRight: Radius.circular(16),
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
               child: Text(
                 text,
-                style: const TextStyle(fontSize: 15, color: kAppBarTextColor),
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: kAppBarTextColor,
+                  height: 1.6,
+                ),
+                softWrap: true,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorMessage(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            backgroundColor: Colors.orange.shade300,
+            radius: 16,
+            child: const Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.white,
+              size: 16,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF3E0),
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(4),
+                  topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
+                  bottomRight: Radius.circular(16),
+                ),
+                border: Border.all(color: Colors.orange.shade200),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: Colors.orange.shade800,
+                  height: 1.6,
+                ),
+                softWrap: true,
               ),
             ),
           ),
@@ -474,10 +467,22 @@ class _ChatScreenState extends State<ChatScreen> {
             bottomLeft: Radius.circular(16),
             bottomRight: Radius.circular(16),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
         child: Text(
           text,
-          style: const TextStyle(fontSize: 15, color: Colors.white),
+          style: const TextStyle(
+            fontSize: 15,
+            color: Colors.white,
+            height: 1.6,
+          ),
+          softWrap: true,
         ),
       ),
     );
@@ -510,24 +515,57 @@ class _ChatScreenState extends State<ChatScreen> {
                   bottomLeft: Radius.circular(16),
                   bottomRight: Radius.circular(16),
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'AQI (Air Quality Index) measures air pollution levels from 0-500. 📊',
-                    style: TextStyle(fontSize: 15, color: kAppBarTextColor),
+                    'AQI (Air Quality Index) measures air pollution levels from 0–500. 📊',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: kAppBarTextColor,
+                      height: 1.6,
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  _buildAqiLegendItem(Colors.green, '0-50: Good (Safe)'),
+                  _buildAqiLegendItem(Colors.green, '0–50', 'Good (Safe)'),
                   const SizedBox(height: 6),
-                  _buildAqiLegendItem(Colors.orange, '51-100: Moderate'),
+                  _buildAqiLegendItem(
+                    Colors.yellow.shade700,
+                    '51–100',
+                    'Moderate',
+                  ),
                   const SizedBox(height: 6),
-                  _buildAqiLegendItem(Colors.red, '101+: Unhealthy'),
+                  _buildAqiLegendItem(
+                    Colors.orange,
+                    '101–150',
+                    'Unhealthy for Sensitive Groups',
+                  ),
+                  const SizedBox(height: 6),
+                  _buildAqiLegendItem(Colors.red, '151–200', 'Unhealthy'),
+                  const SizedBox(height: 6),
+                  _buildAqiLegendItem(
+                    Colors.purple,
+                    '201–300',
+                    'Very Unhealthy',
+                  ),
+                  const SizedBox(height: 6),
+                  _buildAqiLegendItem(Colors.brown, '301+', 'Hazardous'),
                   const SizedBox(height: 12),
                   const Text(
-                    'High AQI can cause respiratory issues, especially in sensitive individuals.',
-                    style: TextStyle(fontSize: 15, color: kAppBarTextColor),
+                    'High AQI can cause respiratory issues, especially for sensitive individuals. 😷',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: kAppBarTextColor,
+                      height: 1.5,
+                    ),
                   ),
                 ],
               ),
@@ -538,13 +576,17 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildAqiLegendItem(Color color, String text) {
+  Widget _buildAqiLegendItem(Color color, String range, String label) {
     return Row(
       children: [
-        CircleAvatar(radius: 5, backgroundColor: color),
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 8),
         Text(
-          text,
+          '$range: $label',
           style: const TextStyle(fontSize: 14, color: kAppBarTextColor),
         ),
       ],
@@ -559,10 +601,10 @@ class _ChatScreenState extends State<ChatScreen> {
         runSpacing: 8,
         alignment: WrapAlignment.center,
         children: [
-          _buildQuickReplyChip('What is AQI?'),
-          _buildQuickReplyChip('How to dispose plastic?'),
-          _buildQuickReplyChip('Carbon Calculator'),
-          _buildQuickReplyChip('Eco Tips'),
+          _buildQuickReplyChip('🌬️ What is AQI?'),
+          _buildQuickReplyChip('♻️ How to dispose plastic?'),
+          _buildQuickReplyChip('🌱 Eco Tips'),
+          _buildQuickReplyChip('☀️ Renewable Energy'),
         ],
       ),
     );
@@ -584,7 +626,6 @@ class _ChatScreenState extends State<ChatScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           CircleAvatar(
             backgroundColor: const Color(0xFF2DB684),
@@ -596,11 +637,24 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
           const SizedBox(width: 12),
-          const Text(
-            "EcoMate is typing...",
-            style: TextStyle(
-              fontStyle: FontStyle.italic,
-              color: kHintTextColor,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: const BoxDecoration(
+              color: kBotBubbleColor,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(4),
+                topRight: Radius.circular(16),
+                bottomLeft: Radius.circular(16),
+                bottomRight: Radius.circular(16),
+              ),
+            ),
+            child: const Text(
+              "EcoMate is typing...",
+              style: TextStyle(
+                fontStyle: FontStyle.italic,
+                color: kHintTextColor,
+                fontSize: 14,
+              ),
             ),
           ),
         ],
@@ -655,8 +709,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: TextField(
                     controller: _textController,
                     onSubmitted: _handleSubmitted,
+                    textInputAction: TextInputAction.send,
                     decoration: InputDecoration(
-                      hintText: 'Ask me anything eco-friend...',
+                      hintText: 'Ask me anything eco-friendly...',
                       hintStyle: const TextStyle(color: kHintTextColor),
                       filled: true,
                       fillColor: Colors.grey[100],

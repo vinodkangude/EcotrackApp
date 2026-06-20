@@ -1,20 +1,18 @@
-// worker_profile_controller.dart
-
 import 'dart:developer';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import '../model/workermodel.dart';
-import '../view/customsnackbar.dart'; // Ensure this path is correct
+import '../view/customsnackbar.dart';
+import 'package:ecotrack/services/cloudinary_service.dart'; // ✅ ADD
 
 class WorkerProfileController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseStorage _storage = FirebaseStorage.instance;
+
 
   final String collectionName = 'workers';
 
-  // 1. Fetch Worker Data from Firestore (Email is now dynamic)
+  // 1. Fetch Worker Data
   Future<WorkerModel?> fetchWorkerData(String workerEmail) async {
     try {
       DocumentSnapshot doc =
@@ -33,42 +31,47 @@ class WorkerProfileController {
     }
   }
 
-  // 2. Upload Profile Photo to Firebase Storage (Email is now dynamic)
+  // 2. ✅ Upload Profile Photo — Cloudinary version
   Future<String?> uploadProfilePhoto(File imageFile, String workerEmail) async {
     try {
-      // Path uses the dynamic workerEmail
-      String storagePath = 'worker_files/$workerEmail/photo';
+      final fileSize = await imageFile.length();
 
-      UploadTask uploadTask = _storage
-          .ref()
-          .child(storagePath)
-          .putFile(imageFile);
-      TaskSnapshot snapshot = await uploadTask;
-      String downloadUrl = await snapshot.ref.getDownloadURL();
+      if (fileSize > 5 * 1024 * 1024) {
+        log('Image too large: ${fileSize / 1024} KB');
+        return null;
+      }
 
-      log('Profile photo uploaded successfully. URL: $downloadUrl');
-      return downloadUrl;
+      // ✅ Cloudinary la upload karo
+      final result = await CloudinaryService.uploadImage(imageFile);
+
+      if (result == null) {
+        log('Cloudinary upload failed for worker: $workerEmail');
+        return null;
+      }
+
+      log('Profile photo uploaded. URL: ${result['url']}');
+      return result['url']; // ✅ URL return karo
     } catch (e) {
       log('Error uploading profile photo: $e');
       return null;
     }
   }
 
-  // 3. Update Worker Profile (Data and Photo URL) (Email is now dynamic)
+  // 3. Update Worker Profile
   Future<bool> updateWorkerProfile(
     BuildContext context,
     WorkerModel updatedWorker,
   ) async {
     String? newPhotoUrl = updatedWorker.profilePhotoUrl;
 
-    // Step 1: Upload new image if a file is selected
+    // Step 1: Navi image asel tar upload karo
     if (updatedWorker.profileImageFile != null &&
         updatedWorker.profileImageFile!.path.isNotEmpty) {
-      // Pass the worker's email dynamically
       newPhotoUrl = await uploadProfilePhoto(
         updatedWorker.profileImageFile!,
         updatedWorker.email,
       );
+
       if (newPhotoUrl == null) {
         CustomSnackbar().showCustomSnackbar(
           context,
@@ -80,7 +83,7 @@ class WorkerProfileController {
       updatedWorker.profilePhotoUrl = newPhotoUrl;
     }
 
-    // Step 2: Update Firestore data (Uses the worker's email)
+    // Step 2: Firestore update karo
     try {
       await _firestore
           .collection(collectionName)
@@ -104,6 +107,7 @@ class WorkerProfileController {
     }
   }
 
+  // 4. Account Active Status Update — same rahil
   Future<void> updateAccountActiveStatus(
     String workerEmail,
     bool status,
@@ -123,7 +127,7 @@ class WorkerProfileController {
       log('Error updating account status for $workerEmail: $e');
       CustomSnackbar().showCustomSnackbar(
         context,
-        "Failed to update status in Firebase.",
+        "Failed to update status.",
         bgColor: Colors.red,
       );
     }

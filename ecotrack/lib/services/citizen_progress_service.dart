@@ -1,5 +1,5 @@
 // lib/services/citizen_progress_service.dart
-
+import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class CitizenProgressService {
@@ -13,7 +13,7 @@ class CitizenProgressService {
           await _firestore.collection('citizenProgress').doc(email).get();
 
       if (doc.exists) {
-        print('⚠️  Progress already exists for $email');
+        log('⚠️  Progress already exists for $email');
         return true;
       }
 
@@ -39,10 +39,10 @@ class CitizenProgressService {
         'lastUpdated': FieldValue.serverTimestamp(),
       });
 
-      print('✅ Progress tracking initialized for $email');
+      log('✅ Progress tracking initialized for $email');
       return true;
     } catch (e) {
-      print('❌ Error initializing progress: $e');
+      log('❌ Error initializing progress: $e');
       return false;
     }
   }

@@ -1,14 +1,15 @@
+import 'dart:developer';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_storage/firebase_storage.dart' hide Task;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../model/task_model.dart';
 import 'worker_task_controller.dart';
 import '../controller/notification_controller.dart';
+import 'package:ecotrack/services/cloudinary_service.dart';
 
 class TaskDetailsController {
   final Task task;
@@ -86,7 +87,7 @@ class TaskDetailsController {
               .get();
 
       if (workerQuery.docs.isEmpty) {
-        print('⚠️ Worker not found: $workerEmail');
+        log('⚠️ Worker not found: $workerEmail');
         return;
       }
 
@@ -97,7 +98,7 @@ class TaskDetailsController {
       int currentSolve = _parseToInt(currentData['solve']) ?? 0;
       int currentPending = _parseToInt(currentData['pending']) ?? 0;
 
-      print(
+      log(
         '👷 Worker current stats: solve=$currentSolve, pending=$currentPending',
       );
 
@@ -109,14 +110,14 @@ class TaskDetailsController {
           'solve': newSolve,
           'pending': newPending,
         });
-        print('✅ Worker stats updated: solve=$newSolve, pending=$newPending');
+        log('✅ Worker stats updated: solve=$newSolve, pending=$newPending');
       } else {
         int newPending = currentPending + 1;
         await workerDoc.reference.update({'pending': newPending});
-        print('✅ Worker stats updated: pending=$newPending');
+        log('✅ Worker stats updated: pending=$newPending');
       }
     } catch (e) {
-      print('❌ Error updating worker stats: $e');
+      log('❌ Error updating worker stats: $e');
     }
   }
 
@@ -128,46 +129,46 @@ class TaskDetailsController {
     required bool isCompleting,
   }) async {
     try {
-      print('🎯 ========================================');
-      print('🎯 STARTING CITIZEN STATS UPDATE');
-      print('🎯 Citizen Email Received: "$citizenEmail"');
-      print('🎯 ========================================');
+      log('🎯 ========================================');
+      log('🎯 STARTING CITIZEN STATS UPDATE');
+      log('🎯 Citizen Email Received: "$citizenEmail"');
+      log('🎯 ========================================');
 
       if (citizenEmail.isEmpty) {
-        print('❌ ERROR: Citizen email is EMPTY!');
+        log('❌ ERROR: Citizen email is EMPTY!');
         return;
       }
 
       // Trim whitespace just in case
       citizenEmail = citizenEmail.trim();
-      print('🎯 Trimmed Email: "$citizenEmail"');
+      log('🎯 Trimmed Email: "$citizenEmail"');
 
-      print('🔍 Querying citizens collection...');
+      log('🔍 Querying citizens collection...');
       final citizenQuery =
           await FirebaseFirestore.instance
               .collection('citizens')
               .where('email', isEqualTo: citizenEmail)
               .get();
 
-      print('📊 Query Results: ${citizenQuery.docs.length} documents found');
+      log('📊 Query Results: ${citizenQuery.docs.length} documents found');
 
       if (citizenQuery.docs.isEmpty) {
-        print('❌ ERROR: No citizen found with email: $citizenEmail');
+        log('❌ ERROR: No citizen found with email: $citizenEmail');
         return;
       }
 
       final citizenDoc = citizenQuery.docs.first;
-      print('✅ Found citizen document: ${citizenDoc.id}');
+      log('✅ Found citizen document: ${citizenDoc.id}');
 
       final currentData = citizenDoc.data();
-      print('📄 Current citizen data:');
-      print(
+      log('📄 Current citizen data:');
+      log(
         '   - pending: ${currentData['pending']} (${currentData['pending'].runtimeType})',
       );
-      print(
+      log(
         '   - solve: ${currentData['solve']} (${currentData['solve'].runtimeType})',
       );
-      print(
+      log(
         '   - verifiedComplaints: ${currentData['verifiedComplaints']} (${currentData['verifiedComplaints'].runtimeType})',
       );
 
@@ -176,20 +177,20 @@ class TaskDetailsController {
       int currentSolve = _parseToInt(currentData['solve']) ?? 0;
       int currentVerified = _parseToInt(currentData['verifiedComplaints']) ?? 0;
 
-      print('📊 Parsed values:');
-      print('   - pending: $currentPending');
-      print('   - solve: $currentSolve');
-      print('   - verifiedComplaints: $currentVerified');
+      log('📊 Parsed values:');
+      log('   - pending: $currentPending');
+      log('   - solve: $currentSolve');
+      log('   - verifiedComplaints: $currentVerified');
 
       if (isCompleting) {
         int newPending = currentPending > 0 ? currentPending - 1 : 0;
         int newSolve = currentSolve + 1;
         int newVerified = currentVerified + 1;
 
-        print('🔄 Updating to:');
-        print('   - pending: $currentPending → $newPending');
-        print('   - solve: $currentSolve → $newSolve');
-        print('   - verifiedComplaints: $currentVerified → $newVerified');
+        log('🔄 Updating to:');
+        log('   - pending: $currentPending → $newPending');
+        log('   - solve: $currentSolve → $newSolve');
+        log('   - verifiedComplaints: $currentVerified → $newVerified');
 
         await citizenDoc.reference.update({
           'pending': newPending,
@@ -197,15 +198,15 @@ class TaskDetailsController {
           'verifiedComplaints': newVerified,
         });
 
-        print('✅ ========================================');
-        print('✅ CITIZEN STATS UPDATED SUCCESSFULLY!');
-        print('✅ ========================================');
+        log('✅ ========================================');
+        log('✅ CITIZEN STATS UPDATED SUCCESSFULLY!');
+        log('✅ ========================================');
       }
     } catch (e, stackTrace) {
-      print('❌ ========================================');
-      print('❌ ERROR UPDATING CITIZEN STATS: $e');
-      print('📍 Stack trace: $stackTrace');
-      print('❌ ========================================');
+      log('❌ ========================================');
+      log('❌ ERROR UPDATING CITIZEN STATS: $e');
+      log('📍 Stack trace: $stackTrace');
+      log('❌ ========================================');
     }
   }
 
@@ -214,13 +215,13 @@ class TaskDetailsController {
   // ============================================================
   Future<void> _incrementCitizenFakeRate(String citizenEmail) async {
     try {
-      print('🚨 ========================================');
-      print('🚨 INCREMENTING CITIZEN FAKE RATE');
-      print('🚨 Citizen Email: "$citizenEmail"');
-      print('🚨 ========================================');
+      log('🚨 ========================================');
+      log('🚨 INCREMENTING CITIZEN FAKE RATE');
+      log('🚨 Citizen Email: "$citizenEmail"');
+      log('🚨 ========================================');
 
       if (citizenEmail.isEmpty) {
-        print('❌ ERROR: Citizen email is EMPTY!');
+        log('❌ ERROR: Citizen email is EMPTY!');
         return;
       }
 
@@ -234,7 +235,7 @@ class TaskDetailsController {
               .get();
 
       if (citizenQuery.docs.isEmpty) {
-        print('❌ ERROR: No citizen found with email: $citizenEmail');
+        log('❌ ERROR: No citizen found with email: $citizenEmail');
         return;
       }
 
@@ -244,19 +245,19 @@ class TaskDetailsController {
       // Check if fakeRate field exists, if not initialize it to 0
       int currentFakeRate = _parseToInt(currentData['fakeRate']) ?? 0;
 
-      print('📊 Current fakeRate: $currentFakeRate');
+      log('📊 Current fakeRate: $currentFakeRate');
 
       int newFakeRate = currentFakeRate + 1;
 
       await citizenDoc.reference.update({'fakeRate': newFakeRate});
 
-      print('✅ Citizen fakeRate updated: $currentFakeRate → $newFakeRate');
-      print('🚨 ========================================');
+      log('✅ Citizen fakeRate updated: $currentFakeRate → $newFakeRate');
+      log('🚨 ========================================');
     } catch (e, stackTrace) {
-      print('❌ ========================================');
-      print('❌ ERROR INCREMENTING FAKE RATE: $e');
-      print('📍 Stack trace: $stackTrace');
-      print('❌ ========================================');
+      log('❌ ========================================');
+      log('❌ ERROR INCREMENTING FAKE RATE: $e');
+      log('📍 Stack trace: $stackTrace');
+      log('❌ ========================================');
     }
   }
 
@@ -265,17 +266,17 @@ class TaskDetailsController {
   // ============================================================
   Future<void> _addEcoPointsToCitizen(String citizenEmail) async {
     try {
-      print('🎯 Starting to add eco points for citizen: $citizenEmail');
+      log('🎯 Starting to add eco points for citizen: $citizenEmail');
 
       if (citizenEmail.isEmpty) {
-        print('❌ Citizen email is empty, cannot add points');
+        log('❌ Citizen email is empty, cannot add points');
         return;
       }
 
       final firestore = FirebaseFirestore.instance;
 
       // 1️⃣ Update ecoPoints in citizens collection
-      print('📝 Step 1: Updating citizens collection...');
+      log('📝 Step 1: Updating citizens collection...');
       final citizenQuery =
           await firestore
               .collection('citizens')
@@ -287,38 +288,38 @@ class TaskDetailsController {
         await citizenQuery.docs.first.reference.update({
           'ecoPoints': FieldValue.increment(10),
         });
-        print('✅ Added 10 points to citizens collection for $citizenEmail');
+        log('✅ Added 10 points to citizens collection for $citizenEmail');
       } else {
-        print('⚠️ Citizen document does not exist: $citizenEmail');
+        log('⚠️ Citizen document does not exist: $citizenEmail');
       }
 
       // 2️⃣ Update citizenProgress collection
-      print('📝 Step 2: Updating citizenProgress collection...');
+      log('📝 Step 2: Updating citizenProgress collection...');
       final progressRef = firestore
           .collection('citizenProgress')
           .doc(citizenEmail);
       final progressDoc = await progressRef.get();
 
       if (progressDoc.exists) {
-        print('📄 CitizenProgress document exists, updating...');
+        log('📄 CitizenProgress document exists, updating...');
 
         // Get current week number (1-4)
         int currentWeek = _getCurrentWeekNumber();
         String weekField = 'week$currentWeek';
 
-        print('📅 Current week: $currentWeek (field: $weekField)');
+        log('📅 Current week: $currentWeek (field: $weekField)');
 
-        // Update ecoPoints, complaints in pointsBreakdown, and current week
+        //  Update ecoPoints, complaints in pointsBreakdown, and current week
         await progressRef.update({
           'ecoPoints': FieldValue.increment(10),
           'pointsBreakdown.complaints': FieldValue.increment(10),
           'weeklyPoints.$weekField': FieldValue.increment(10),
         });
-        print(
+        log(
           '✅ Added 10 points to citizenProgress: ecoPoints, complaints, and $weekField',
         );
       } else {
-        print('📝 CitizenProgress document does not exist, creating new...');
+        log('📝 CitizenProgress document does not exist, creating new...');
 
         int currentWeek = _getCurrentWeekNumber();
 
@@ -339,13 +340,13 @@ class TaskDetailsController {
             'week4': currentWeek == 4 ? 10 : 0,
           },
         });
-        print('✅ Created new citizenProgress document with 10 points');
+        log('✅ Created new citizenProgress document with 10 points');
       }
 
-      print('🎉 Successfully added eco points to citizen: $citizenEmail');
+      log('🎉 Successfully added eco points to citizen: $citizenEmail');
     } catch (e, stackTrace) {
-      print('❌ Error adding eco points to citizen: $e');
-      print('📍 Stack trace: $stackTrace');
+      log('❌ Error adding eco points to citizen: $e');
+      log('📍 Stack trace: $stackTrace');
     }
   }
 
@@ -375,24 +376,39 @@ class TaskDetailsController {
       isUploading = true;
       onStateChanged();
 
-      final storageRef = FirebaseStorage.instance.ref();
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final fileName = 'complaint_${task.id}_${photoType}_$timestamp.jpg';
+      final fileSize = await imageFile.length();
+      if (fileSize > 5 * 1024 * 1024) {
+        isUploading = false;
+        onStateChanged();
+        _showSnackBar(
+          context,
+          'Image too large. Please select smaller image.',
+          Colors.red.shade600,
+        );
+        return null;
+      }
 
-      final imageRef = storageRef.child('complaint_pictures/$fileName');
-
-      await imageRef.putFile(imageFile);
-      final downloadUrl = await imageRef.getDownloadURL();
+      // ✅ Cloudinary upload
+      final result = await CloudinaryService.uploadImage(imageFile);
 
       isUploading = false;
       onStateChanged();
 
-      print('✅ Image uploaded: $downloadUrl');
-      return downloadUrl;
+      if (result == null) {
+        _showSnackBar(
+          context,
+          'Failed to upload image. Try again.',
+          Colors.red.shade600,
+        );
+        return null;
+      }
+
+      log('✅ Image uploaded: ${result['url']}');
+      return result['url']; // ✅ URL return karo
     } catch (e) {
       isUploading = false;
       onStateChanged();
-      print('❌ Upload error: $e');
+      log('❌ Upload error: $e');
       _showSnackBar(context, 'Failed to upload image: $e', Colors.red.shade600);
       return null;
     }
@@ -410,9 +426,9 @@ class TaskDetailsController {
             if (beforeImageUrl != null) 'beforeImageUrl': beforeImageUrl,
             if (afterImageUrl != null) 'afterImageUrl': afterImageUrl,
           });
-      print('✅ Firestore updated with image URLs');
+      log('✅ Firestore updated with image URLs');
     } catch (e) {
-      print('❌ Firestore update error: $e');
+      log('❌ Firestore update error: $e');
     }
   }
 
@@ -576,7 +592,7 @@ class TaskDetailsController {
         }
       }
     } catch (e) {
-      print('❌ Pick image error: $e');
+      log('❌ Pick image error: $e');
       _showSnackBar(
         context,
         'Error picking image. Please try again.',
@@ -615,7 +631,7 @@ class TaskDetailsController {
         }
       }
     } catch (e) {
-      print('❌ Pick fake proof image error: $e');
+      log('❌ Pick fake proof image error: $e');
       _showSnackBar(
         context,
         'Error picking image. Please try again.',
@@ -648,9 +664,9 @@ class TaskDetailsController {
             complaintId: task.id,
             newStatus: 'In Progress',
           );
-          print('✅ Citizen notification created: Status -> In Progress');
+          log('✅ Citizen notification created: Status -> In Progress');
         } else {
-          print('⚠️ Warning: Citizen email not found in task');
+          log('⚠️ Warning: Citizen email not found in task');
         }
 
         _showSnackBar(
@@ -660,7 +676,7 @@ class TaskDetailsController {
           icon: Icons.play_arrow_rounded,
         );
       } catch (e) {
-        print('❌ Error updating status: $e');
+        log('❌ Error updating status: $e');
         _showSnackBar(
           context,
           'Error updating status. Please try again.',
@@ -693,29 +709,29 @@ class TaskDetailsController {
       onStateChanged();
 
       try {
-        print('🔵 ========================================');
-        print('🔵 STARTING TASK COMPLETION PROCESS');
-        print('🔵 ========================================');
-        print('📋 Task ID: ${task.id}');
-        print('👤 Filed By (Citizen Email): "${task.filedBy}"');
-        print('👷 Worker Email: "${task.workerEmail}"');
-        print('🔵 ========================================');
+        log('🔵 ========================================');
+        log('🔵 STARTING TASK COMPLETION PROCESS');
+        log('🔵 ========================================');
+        log('📋 Task ID: ${task.id}');
+        log('👤 Filed By (Citizen Email): "${task.filedBy}"');
+        log('👷 Worker Email: "${task.workerEmail}"');
+        log('🔵 ========================================');
 
         final controller = Provider.of<WorkerTaskController>(
           context,
           listen: false,
         );
         await controller.updateTaskStatus(task.id, 'Resolved');
-        print('✅ Task status updated to Resolved');
+        log('✅ Task status updated to Resolved');
 
         await FirebaseFirestore.instance
             .collection('complaints')
             .doc(task.id)
             .update({'resolvedAt': FieldValue.serverTimestamp()});
-        print('✅ ResolvedAt timestamp added');
+        log('✅ ResolvedAt timestamp added');
 
         // 🔥 UPDATE WORKER STATS
-        print('👷 Updating worker stats...');
+        log('👷 Updating worker stats...');
         await _updateWorkerStats(
           workerEmail: task.workerEmail,
           isCompleting: true,
@@ -723,35 +739,35 @@ class TaskDetailsController {
 
         // 🎯 GET CITIZEN EMAIL
         String citizenEmail = task.filedBy;
-        print('👤 Citizen email extracted from task: "$citizenEmail"');
+        log('👤 Citizen email extracted from task: "$citizenEmail"');
 
         if (citizenEmail.isNotEmpty) {
           // 🔥 UPDATE CITIZEN STATS
-          print('📊 Calling _updateCitizenStats...');
+          log('📊 Calling _updateCitizenStats...');
           await _updateCitizenStats(
             citizenEmail: citizenEmail,
             isCompleting: true,
           );
 
           // 🎯 ADD ECO POINTS TO CITIZEN
-          print('🎯 Adding eco points to citizen...');
+          log('🎯 Adding eco points to citizen...');
           await _addEcoPointsToCitizen(citizenEmail);
 
           // 🔥 CREATE NOTIFICATION FOR CITIZEN
-          print('📧 Creating notification for citizen...');
+          log('📧 Creating notification for citizen...');
           await _notificationController.createStatusUpdateNotification(
             citizenEmail: citizenEmail,
             complaintId: task.id,
             newStatus: 'Resolved',
           );
-          print('✅ Citizen notification created: Status -> Resolved');
+          log('✅ Citizen notification created: Status -> Resolved');
         } else {
-          print('❌ ERROR: Citizen email is EMPTY in task.filedBy!');
+          log('❌ ERROR: Citizen email is EMPTY in task.filedBy!');
         }
 
-        print('🎉 ========================================');
-        print('🎉 TASK COMPLETION PROCESS FINISHED');
-        print('🎉 ========================================');
+        log('🎉 ========================================');
+        log('🎉 TASK COMPLETION PROCESS FINISHED');
+        log('🎉 ========================================');
 
         _showSnackBar(
           context,
@@ -760,10 +776,10 @@ class TaskDetailsController {
           icon: Icons.check_circle_rounded,
         );
       } catch (e, stackTrace) {
-        print('❌ ========================================');
-        print('❌ ERROR COMPLETING TASK: $e');
-        print('📍 Stack trace: $stackTrace');
-        print('❌ ========================================');
+        log('❌ ========================================');
+        log('❌ ERROR COMPLETING TASK: $e');
+        log('📍 Stack trace: $stackTrace');
+        log('❌ ========================================');
         _showSnackBar(
           context,
           'Error completing task. Please try again.',
@@ -934,12 +950,12 @@ class TaskDetailsController {
 
                 // 🚨 INCREMENT CITIZEN'S FAKE RATE
                 String citizenEmail = task.filedBy;
-                print('🚨 Incrementing fake rate for citizen: $citizenEmail');
+                log('🚨 Incrementing fake rate for citizen: $citizenEmail');
                 if (citizenEmail.isNotEmpty) {
                   await _incrementCitizenFakeRate(citizenEmail);
-                  print('✅ Citizen fake rate incremented successfully');
+                  log('✅ Citizen fake rate incremented successfully');
                 } else {
-                  print('⚠️ Warning: Citizen email not found in task');
+                  log('⚠️ Warning: Citizen email not found in task');
                 }
 
                 isUploading = false;
@@ -958,7 +974,7 @@ class TaskDetailsController {
               } catch (e) {
                 isUploading = false;
                 onStateChanged();
-                print('❌ Error reporting fake: $e');
+                log('❌ Error reporting fake: $e');
                 _showSnackBar(
                   context,
                   'Error reporting complaint. Please try again.',

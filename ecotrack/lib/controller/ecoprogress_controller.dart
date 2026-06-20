@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:developer';
 
 class EcoProgressController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -29,7 +30,7 @@ class EcoProgressController {
           profilePic = citizenData['profilePic'];
         }
       } catch (e) {
-        print('Error fetching profile pic: $e');
+        log('Error fetching profile pic: $e');
       }
 
       return {
@@ -63,7 +64,7 @@ class EcoProgressController {
             },
       };
     } catch (e) {
-      print('Error fetching progress data: $e');
+      log('Error fetching progress data: $e');
       return null;
     }
   }
@@ -104,7 +105,7 @@ class EcoProgressController {
 
       return true;
     } catch (e) {
-      print('Error adding points: $e');
+      log('Error adding points: $e');
       return false;
     }
   }
@@ -119,7 +120,7 @@ class EcoProgressController {
       });
       return true;
     } catch (e) {
-      print('Error updating weekly points: $e');
+      log('Error updating weekly points: $e');
       return false;
     }
   }
@@ -138,7 +139,7 @@ class EcoProgressController {
       });
       return true;
     } catch (e) {
-      print('Error updating achievement: $e');
+      log('Error updating achievement: $e');
       return false;
     }
   }
@@ -319,7 +320,7 @@ class EcoProgressController {
 
       return true;
     } catch (e) {
-      print('Error initializing user document: $e');
+      log('Error initializing user document: $e');
       return false;
     }
   }
@@ -349,7 +350,7 @@ class EcoProgressController {
 
       return false;
     } catch (e) {
-      print('Error syncing profile pic: $e');
+      log('Error syncing profile pic: $e');
       return false;
     }
   }
@@ -406,10 +407,10 @@ class EcoProgressController {
 
       await updateAchievement(email, achievementType, 1);
 
-      print('✅ Action completed successfully for $email');
+      log('✅ Action completed successfully for $email');
       return true;
     } catch (e) {
-      print('❌ Error completing action: $e');
+      log('❌ Error completing action: $e');
       return false;
     }
   }
@@ -424,7 +425,7 @@ class EcoProgressController {
 
       return true;
     } catch (e) {
-      print('Error resetting weekly points: $e');
+      log('Error resetting weekly points: $e');
       return false;
     }
   }
@@ -477,7 +478,7 @@ class EcoProgressController {
         'progress': progress.clamp(0.0, 1.0),
       };
     } catch (e) {
-      print('Error getting user tier info: $e');
+      log('Error getting user tier info: $e');
       return null;
     }
   }

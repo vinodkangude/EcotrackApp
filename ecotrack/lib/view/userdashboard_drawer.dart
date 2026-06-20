@@ -1,9 +1,13 @@
 import 'package:ecotrack/view/aboutus_screen.dart';
 import 'package:ecotrack/view/userprofile_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../model/usernamemodel.dart';
+import '../services/session_db.dart';
 import 'carboncalculator_screen.dart';
 import 'chatbot.dart';
+import 'community_forum.dart';
+
 import 'gamification.dart';
 import 'login_screen.dart';
 import 'setting_screen.dart';
@@ -35,7 +39,7 @@ class _UserdashboardDrawerState extends State<UserdashboardDrawer> {
 
     {'title': 'Gamification', 'icon': FontAwesomeIcons.trophy},
 
-    {'title': 'EcoMate Chatbot', 'icon': FontAwesomeIcons.robot},
+    {'title': 'Eco-connect Forum', 'icon': FontAwesomeIcons.comments},
     {'title': 'Setting', 'icon': FontAwesomeIcons.gear},
     {'title': 'About Us', 'icon': FontAwesomeIcons.circleInfo},
   ];
@@ -221,11 +225,13 @@ class _UserdashboardDrawerState extends State<UserdashboardDrawer> {
                               },
                             ),
                           );
-                        } else if (item['title'] == 'EcoMate Chatbot') {
+                        } else if (item['title'] == 'Eco-connect Forum') {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (context) {
-                                return const ChatScreen(); // Placeholder, replace with actual Settings screen
+                                return ForumScreen(
+                                  usernamemodelObj: usernamemodelObj!,
+                                );
                               },
                             ),
                           );
@@ -336,9 +342,11 @@ class _UserdashboardDrawerState extends State<UserdashboardDrawer> {
 
   Widget _buildLogoutButton() {
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
+        await SessionDB.clearSession(); // ← हे add कर
+        await FirebaseAuth.instance.signOut();
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => LoginScreen()),
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
           (route) => false,
         );
       },

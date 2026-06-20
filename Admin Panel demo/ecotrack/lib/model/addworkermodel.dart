@@ -95,47 +95,53 @@ class WorkerModel {
   }
 
   // Model मधून Firestore साठी Map तयार करा
-  Map<String, dynamic> toMap() {
-    return {
-      'fullName': fullName,
-      'name':fullName,
-      'dob': dob,
-      'gender': gender,
-      'mobile': mobile,
-      'mobileVerified': mobileVerified,
-      'phone': mobile,
-      'email': email,
-      'address': address,
-      'cityZone': cityZone,
-      'jobRole': jobRole,
-      'assignedZone': assignedZone,
-      'shiftTiming': shiftTiming,
-      'experience': experience,
-      'supervisor': supervisor,
-      'accountNumber': accountNumber,
-      'ifscCode': ifscCode,
-      'upiId': upiId,
-      'paymentType': paymentType,
-      'idProofType': idProofType,
-      'idNumber': idNumber,
-      'workerPhotoUrl': workerPhotoUrl,
-      'profilePic':workerPhotoUrl,
-      'idProofUrl': idProofUrl,
-      'policeVerificationUrl': policeVerificationUrl,
-      'loginEmail': loginEmail,
-      'accountActive': accountActive,
-      'createdAt': createdAt,
-      'updatedAt': updatedAt,
-      'role': 'Worker',
-      'total': 0,
-      'solve': 0,
-      'pending':0,
-      'join': DateFormat('yyyy-MM-dd').format(createdAt).toString(),
-      'workerId': email, // Using email as workerId
-      'pincode': pincode,
-    };
-  }
+Map<String, dynamic> toMap() {
+  return {
+    'fullName': fullName,
+    'name': fullName,
+    'dob': dob,
+    'gender': gender,
+    'mobile': mobile,
+    'mobileVerified': mobileVerified,
+    'phone': mobile,
+    'email': email,
+    'address': address,
+    'cityZone': cityZone,
+    'jobRole': jobRole,        // ✅ Auto-assign साठी
+    'assignedZone': assignedZone,
+    'shiftTiming': shiftTiming,
+    'experience': experience,
+    'supervisor': supervisor,
+    'accountNumber': accountNumber,
+    'ifscCode': ifscCode,
+    'upiId': upiId,
+    'paymentType': paymentType,
+    'idProofType': idProofType,
+    'idNumber': idNumber,
+    'workerPhotoUrl': workerPhotoUrl,
+    'profilePic': workerPhotoUrl,
+    'idProofUrl': idProofUrl,
+    'policeVerificationUrl': policeVerificationUrl,
+    'loginEmail': loginEmail,
+    'accountActive': accountActive,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    'role': 'Worker',
+    'total': 0,
+    'solve': 0,
+    'pending': 0,
+    'join': DateFormat('yyyy-MM-dd').format(createdAt).toString(),
+    'workerId': email,
+    'pincode': pincode,
 
+    // ✅ हे नवीन ADD करा:
+    'isAvailable': false,        // Shift सुरू केल्यावर true
+    'latitude': null,            // Live location
+    'longitude': null,           // Live location
+    'lastLocationUpdate': null,  // Location update time
+    'mustChangePassword': true,  // First login password change
+  };
+}
   // Copy with method - existing worker update करण्यासाठी
   WorkerModel copyWith({
     String? fullName,

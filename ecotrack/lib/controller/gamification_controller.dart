@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../model/gamification_model.dart';
+import 'dart:developer';
 
 class GamificationController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -34,7 +35,7 @@ class GamificationController {
               profilePic = citizenData['profilePic'];
             }
           } catch (e) {
-            print('Error fetching profile pic for $email: $e');
+            log('Error fetching profile pic for $email: $e');
           }
         }
 
@@ -47,7 +48,7 @@ class GamificationController {
 
       return citizens;
     } catch (e) {
-      print('Error fetching ranked citizens: $e');
+      log('Error fetching ranked citizens: $e');
       return [];
     }
   }
@@ -78,7 +79,7 @@ class GamificationController {
           citizen.profilePic = citizenData['profilePic'];
         }
       } catch (e) {
-        print('Error fetching profile pic: $e');
+        log('Error fetching profile pic: $e');
       }
 
       // Get rank by fetching all citizens
@@ -92,7 +93,7 @@ class GamificationController {
 
       return citizen;
     } catch (e) {
-      print('Error getting current user data: $e');
+      log('Error getting current user data: $e');
       return null;
     }
   }
@@ -103,7 +104,7 @@ class GamificationController {
       List<CitizenRankModel> allCitizens = await fetchRankedCitizens();
       return allCitizens.take(3).toList();
     } catch (e) {
-      print('Error getting top three citizens: $e');
+      log('Error getting top three citizens: $e');
       return [];
     }
   }
@@ -123,7 +124,7 @@ class GamificationController {
 
       return allCitizens.sublist(startIndex, endIndex);
     } catch (e) {
-      print('Error getting citizens around user: $e');
+      log('Error getting citizens around user: $e');
       return [];
     }
   }
@@ -238,7 +239,7 @@ class GamificationController {
         },
       ];
     } catch (e) {
-      print('Error fetching user badges: $e');
+      log('Error fetching user badges: $e');
       return _getDefaultBadges();
     }
   }

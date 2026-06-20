@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 // 泙 IMPORTANT: Import the Complaint class from the file where it is defined.
 // The file below assumes this path is correct relative to the current file.
+import '../view/about_us_page.dart';
 import '../view/admin_setting_page.dart';
 import '../view/all_complaints_overview.dart';
 import '../view/add_workers_screen.dart';
 import '../view/admin_dashboard_screen.dart';
 import '../view/assign_worker_page.dart';
+import '../view/help_support_page.dart';
 import '../view/manage_user_worker_screen.dart';
 import '../view/sidebar.dart';
 import '../view/top_header.dart';
@@ -79,6 +81,12 @@ class _AdminLayoutWrapperState extends State<AdminLayoutWrapper> {
 
       case "Analytics & Reports":
         content = Center(child: Text("Analytics & Reports Page"));
+        break;
+      case "Help & Support":
+        content = HelpSupportPage(navigateTo: (p) => navigateTo(p));
+        break;
+      case "About Us":
+        content = AboutUsPage(navigateTo: (p) => navigateTo(p));
         break;
       default:
         content = AdminDashboard(navigateTo: (p) => navigateTo(p));

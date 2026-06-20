@@ -1,6 +1,7 @@
 // 🎮 CONTROLLER - notification_controller.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../model/notification_model.dart';
+import 'dart:developer';
 
 class NotificationController {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
@@ -49,7 +50,7 @@ class NotificationController {
         'isUnread': false,
       });
     } catch (e) {
-      print('Error marking notification as read: $e');
+      log('Error marking notification as read: $e');
     }
   }
 
@@ -69,7 +70,7 @@ class NotificationController {
       }
       await batch.commit();
     } catch (e) {
-      print('Error marking all as read: $e');
+      log('Error marking all as read: $e');
     }
   }
 
@@ -88,7 +89,7 @@ class NotificationController {
     try {
       await firestore.collection('notifications').doc(notificationId).delete();
     } catch (e) {
-      print('Error deleting notification: $e');
+      log('Error deleting notification: $e');
     }
   }
 
@@ -111,7 +112,7 @@ class NotificationController {
         'complaintId': complaintId,
       });
     } catch (e) {
-      print('Error creating citizen notification: $e');
+      log('Error creating citizen notification: $e');
     }
   }
 
@@ -135,7 +136,7 @@ class NotificationController {
         'complaintId': complaintId,
       });
     } catch (e) {
-      print('Error creating worker notification: $e');
+      log('Error creating worker notification: $e');
     }
   }
 
@@ -169,7 +170,7 @@ class NotificationController {
         'complaintId': complaintId,
       });
     } catch (e) {
-      print('Error creating status update notification: $e');
+      log('Error creating status update notification: $e');
     }
   }
 }

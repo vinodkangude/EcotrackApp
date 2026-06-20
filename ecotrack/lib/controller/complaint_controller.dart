@@ -15,6 +15,7 @@ class ComplaintController {
   String status;
   String location;
   String imageUrl;
+  String publicId; // ✅ HE ADD KAR
   String category;
   String description;
   String name;
@@ -37,6 +38,7 @@ class ComplaintController {
     required this.status,
     required this.location,
     required this.imageUrl,
+    required this.publicId, // ✅ HE ADD KAR
     required this.category,
     required this.description,
   });
@@ -48,7 +50,7 @@ class ComplaintController {
       'title': title,
       'address': address,
       'email': email,
-      'timestamp': timestamp, // Firestore Timestamp
+      'timestamp': timestamp,
       'adminRemarks': adminRemarks,
       'resolvedAt': resolvedAt,
       'assignedAt': assignedAt,
@@ -58,6 +60,7 @@ class ComplaintController {
       'status': status,
       'location': location,
       'imageUrl': imageUrl,
+      'publicId': publicId, // ✅ HE ADD KAR - Firestore madhye save hoil
       'category': category,
       'description': description,
       'afterImageUel': '',
@@ -69,10 +72,11 @@ class ComplaintController {
     };
   }
 
-  // Primary factory - USE THIS for new complaints
+  // ✅ CREATE factory - publicId add kela
   factory ComplaintController.create({
     required String date,
     required String name,
+    required String publicId, // ✅ HE ADD KAR
     String? id,
     required String title,
     required String address,
@@ -87,16 +91,17 @@ class ComplaintController {
     required String location,
     required String imageUrl,
     required String category,
-    required String description,
+    required String description, required String workerType,
   }) {
     return ComplaintController(
       date: date,
       name: name,
       id: id,
+      publicId: publicId, // ✅ HE ADD KAR
       title: title,
       address: address,
       email: email,
-      timestamp: Timestamp.now(), // Always creates Timestamp
+      timestamp: Timestamp.now(),
       adminRemarks: adminRemarks,
       resolvedAt: resolvedAt,
       assignedAt: assignedAt,
@@ -111,11 +116,12 @@ class ComplaintController {
     );
   }
 
-  // Secondary factory - for reading from Firestore with existing Timestamp
+  // ✅ WITH TIMESTAMP factory - publicId add kela
   factory ComplaintController.withTimestamp({
     required String date,
     required String name,
-    required Timestamp timestamp, // Must be Timestamp
+    required String publicId, // ✅ HE ADD KAR
+    required Timestamp timestamp,
     String? id,
     required String title,
     required String address,
@@ -136,10 +142,11 @@ class ComplaintController {
       date: date,
       name: name,
       id: id,
+      publicId: publicId, // ✅ HE ADD KAR
       title: title,
       address: address,
       email: email,
-      timestamp: timestamp, // Use provided Timestamp
+      timestamp: timestamp,
       adminRemarks: adminRemarks,
       resolvedAt: resolvedAt,
       assignedAt: assignedAt,
@@ -154,11 +161,12 @@ class ComplaintController {
     );
   }
 
-  // New: Factory that accepts DateTime and converts it
+  // ✅ FROM DATETIME factory - publicId add kela
   factory ComplaintController.fromDateTime({
     required String date,
     required String name,
-    required DateTime dateTime, // Accepts DateTime
+    required String publicId, // ✅ HE ADD KAR
+    required DateTime dateTime,
     String? id,
     required String title,
     required String address,
@@ -179,10 +187,11 @@ class ComplaintController {
       date: date,
       name: name,
       id: id,
+      publicId: publicId, // ✅ HE ADD KAR
       title: title,
       address: address,
       email: email,
-      timestamp: Timestamp.now(), // Convert DateTime to Timestamp
+      timestamp: Timestamp.now(),
       adminRemarks: adminRemarks,
       resolvedAt: resolvedAt,
       assignedAt: assignedAt,

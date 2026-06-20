@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:ecotrack/services/cloudinary_service.dart';
 
 class EditProfilePage extends StatefulWidget {
   final Usernamemodel usernamemodelObj;
@@ -222,15 +223,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   Future<String> _uploadImageToStorage(File imageFile) async {
     try {
-      // Check Firebase Auth
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) {
         throw Exception('User not logged in');
       }
 
-      log('User authenticated: ${user.email}');
-
-      // Check file
       if (!await imageFile.exists()) {
         throw Exception('Image file not found');
       }
@@ -242,98 +239,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
         throw Exception('Image too large. Please select a smaller image');
       }
 
-      // Get Firebase Storage bucket
-      final storage = FirebaseStorage.instance;
-      log('Storage bucket: ${storage.bucket}');
+      // ✅ Cloudinary upload
+      final result = await CloudinaryService.uploadImage(imageFile);
 
-      if (storage.bucket == null || storage.bucket!.isEmpty) {
-        throw Exception(
-          'Firebase Storage not configured. Please check Firebase Console',
-        );
+      if (result == null) {
+        throw Exception('Cloudinary upload failed');
       }
 
-      // Create unique filename
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final fileName = 'profile_${user.uid}_$timestamp.jpg';
-
-      log('Uploading to: profile_pictures/$fileName');
-
-      // Create reference
-      final ref = storage.ref().child('profile_pictures/$fileName');
-
-      // Upload with progress tracking
-      final uploadTask = ref.putFile(
-        imageFile,
-        SettableMetadata(
-          contentType: 'image/jpeg',
-          customMetadata: {
-            'uploadedBy': user.email ?? 'unknown',
-            'timestamp': timestamp.toString(),
-          },
-        ),
-      );
-
-      // Listen to state changes
-      uploadTask.snapshotEvents.listen(
-        (snapshot) {
-          final progress =
-              (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          log('Upload progress: ${progress.toStringAsFixed(1)}%');
-        },
-        onError: (error) {
-          log('Upload stream error: $error');
-        },
-      );
-
-      // Wait for completion with timeout
-      try {
-        final snapshot = await uploadTask.timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {
-            throw Exception('Upload timeout after 30 seconds');
-          },
-        );
-
-        log('Upload state: ${snapshot.state}');
-
-        if (snapshot.state != TaskState.success) {
-          throw Exception('Upload failed with state: ${snapshot.state}');
-        }
-
-        // Get download URL
-        final url = await ref.getDownloadURL();
-        log('Download URL obtained: $url');
-
-        return url;
-      } on TimeoutException {
-        uploadTask.cancel();
-        throw Exception(
-          'Upload timed out. Please check your internet connection',
-        );
-      }
-    } on FirebaseAuthException catch (e) {
-      log('Auth error: ${e.code}');
-      throw Exception('Authentication error: ${e.message}');
-    } on FirebaseException catch (e) {
-      log('Firebase error code: ${e.code}');
-      log('Firebase error message: ${e.message}');
-
-      if (e.code == 'storage/unauthorized') {
-        throw Exception(
-          'Storage permission denied. Please check Firebase rules',
-        );
-      } else if (e.code == 'storage/canceled' ||
-          e.code == 'storage/cancelled') {
-        throw Exception('Upload was cancelled');
-      } else if (e.code == 'storage/unknown') {
-        throw Exception(
-          'Storage not configured. Please enable Firebase Storage in console',
-        );
-      } else if (e.code == 'storage/object-not-found') {
-        throw Exception('Storage bucket not found');
-      } else {
-        throw Exception('Storage error: ${e.message ?? e.code}');
-      }
+      log('Profile pic uploaded: ${result['url']}');
+      return result['url']!; // ✅ Fakt URL return karto
     } on SocketException {
       throw Exception('No internet connection');
     } catch (e, stack) {
@@ -342,6 +256,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       throw Exception('Upload failed: ${e.toString()}');
     }
   }
+
+  
 
   @override
   void dispose() {

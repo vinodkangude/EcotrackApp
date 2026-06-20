@@ -1,13 +1,18 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:ecotrack/view/login_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 import '../controller/notification_controller.dart';
 import '../controller/worker_task_controller.dart';
 import '../model/task_model.dart' as TaskModel; // Alias import for Task model
 import '../model/workermodel.dart';
+import '../services/auto_assignment_service.dart';
+import '../services/session_db.dart';
 import 'tast_details.dart'; // assuming this is TaskDetailsScreen
 import 'worker_notification_screen.dart';
 import 'package:intl/intl.dart';
@@ -55,6 +60,8 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _isOnline = false;
+  StreamSubscription<Position>? _locationSubscription;
 
   @override
   void initState() {
@@ -62,7 +69,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
 
     // Initialize worker model with passed data or dummy data
     _worker = widget.workerModel ?? dummyWorker;
-
+    _loadWorkerAvailability();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final controller = Provider.of<WorkerTaskController>(
         context,
@@ -91,8 +98,80 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
     _animationController.forward();
   }
 
+  Future<void> _loadWorkerAvailability() async {
+    try {
+      final doc =
+          await FirebaseFirestore.instance
+              .collection('workers')
+              .doc(_worker.email)
+              .get();
+
+      if (doc.exists && mounted) {
+        setState(() {
+          _isOnline = doc.data()?['isAvailable'] ?? false;
+        });
+
+        if (_isOnline) {
+          _startLocationTracking();
+
+          // ✅ App open झाल्यावर pending complaints check करा
+          await Future.delayed(const Duration(seconds: 2));
+          if (mounted) {
+            final autoService = AutoAssignmentService();
+            await autoService.assignPendingComplaints(_worker.email);
+            log('✅ Checked pending complaints on app open');
+          }
+        }
+      }
+    } catch (e) {
+      log('Error loading availability: $e');
+    }
+  }
+
+  void _startLocationTracking() async {
+    // Permission check
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) return;
+    }
+
+    // ✅ Real-time location stream
+    _locationSubscription = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 30, // 30 meters हलल्यावर update
+      ),
+    ).listen((Position position) async {
+      await FirebaseFirestore.instance
+          .collection('workers')
+          .doc(_worker.email)
+          .update({
+            'latitude': position.latitude,
+            'longitude': position.longitude,
+            'lastLocationUpdate': FieldValue.serverTimestamp(),
+          });
+
+      log('📍 Location updated: ${position.latitude}, ${position.longitude}');
+    });
+  }
+
+  // ✅ Offline झाल्यावर tracking बंद करा
+  void _stopLocationTracking() {
+    _locationSubscription?.cancel();
+    _locationSubscription = null;
+
+    // ✅ फक्त location null करा — isAvailable वेगळ्या जागी handle होतो
+    FirebaseFirestore.instance.collection('workers').doc(_worker.email).update({
+      'latitude': null,
+      'longitude': null,
+      // isAvailable इथे नको — Switch आणि Logout मध्ये handle होतो
+    });
+  }
+
   @override
   void dispose() {
+    _locationSubscription?.cancel(); // ✅ Memory leak टाळा
     _animationController.dispose();
     super.dispose();
   }
@@ -138,7 +217,7 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
   Widget _buildBottomNavigationBar() {
     return BottomNavigationBar(
       currentIndex: _currentIndex,
-      onTap: (index) {
+      onTap: (index) async {
         if (index == 0) {
           setState(() {
             _currentIndex = 0;
@@ -174,16 +253,26 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
               _currentIndex = 0;
             });
           });
+          // _buildBottomNavigationBar() madhye — index == 3:
         } else if (index == 3) {
-          Navigator.push(
+          // ✅ await ani result capture
+          final updatedWorker = await Navigator.push<WorkerModel>(
             context,
             MaterialPageRoute(
               builder: (context) => WorkerProfileScreen(initialWorker: _worker),
             ),
           );
-          setState(() {
-            _currentIndex = 0;
-          });
+          print('🟢 Received worker: ${updatedWorker?.profilePhotoUrl}');
+          print('🟢 updatedWorker null? ${updatedWorker == null}');
+
+          if (updatedWorker != null && mounted) {
+            setState(() {
+              _worker = updatedWorker;
+            });
+            print('🟢 setState called!');
+          }
+
+          setState(() => _currentIndex = 0);
         }
       },
       selectedItemColor: const Color(0xFF1E90FF),
@@ -351,8 +440,11 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
           children: [
             // Profile Section
             GestureDetector(
-              onTap: () {
-                Navigator.push(
+              onTap: () async {
+                // ✅ async add kar
+                Navigator.pop(context); // Drawer band karo
+
+                final updatedWorker = await Navigator.push<WorkerModel>(
                   context,
                   MaterialPageRoute(
                     builder:
@@ -360,6 +452,12 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                             WorkerProfileScreen(initialWorker: _worker),
                   ),
                 );
+
+                if (updatedWorker != null && mounted) {
+                  setState(() {
+                    _worker = updatedWorker; // ✅ Update
+                  });
+                }
               },
               child: Container(
                 padding: const EdgeInsets.fromLTRB(24, 60, 24, 32),
@@ -405,12 +503,38 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                           color: Colors.white,
                         ),
                         child: CircleAvatar(
-                          backgroundImage: NetworkImage(
-                            _worker.profilePhotoUrl ??
-                                'https://ui-avatars.com/api/?name=W&background=1E90FF&color=fff&size=150',
-                          ),
                           radius: 42,
                           backgroundColor: const Color(0xFFF0F4F8),
+                          child: ClipOval(
+                            child: Image.network(
+                              _worker.profilePhotoUrl ??
+                                  'https://ui-avatars.com/api/?name=${_worker.fullName}&background=1E90FF&color=fff',
+                              width: 84,
+                              height: 84,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  width: 84,
+                                  height: 84,
+                                  color: const Color(
+                                    0xFF1E90FF,
+                                  ).withOpacity(0.3),
+                                  child: Center(
+                                    child: Text(
+                                      _worker.fullName.isNotEmpty
+                                          ? _worker.fullName[0].toUpperCase()
+                                          : 'W',
+                                      style: const TextStyle(
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -521,13 +645,16 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                   ),
 
                   // Profile Item
+                  // _buildDrawer() madhye Profile item:
                   _buildRefinedDrawerItem(
                     context: context,
                     icon: Icons.person_rounded,
                     title: 'Profile',
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
+                    onTap: () async {
+                      Navigator.pop(context); // Drawer band karo
+
+                      // ✅ await ani result capture
+                      final updatedWorker = await Navigator.push<WorkerModel>(
                         context,
                         MaterialPageRoute(
                           builder:
@@ -535,6 +662,12 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                                   WorkerProfileScreen(initialWorker: _worker),
                         ),
                       );
+
+                      if (updatedWorker != null && mounted) {
+                        setState(() {
+                          _worker = updatedWorker; // ✅ Lagech update
+                        });
+                      }
                     },
                   ),
 
@@ -599,8 +732,20 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: () {
-                    Navigator.pop(context);
+                  onTap: () async {
+                    await FirebaseFirestore.instance
+                        .collection('workers')
+                        .doc(_worker.email)
+                        .update({
+                          'isAvailable': false,
+                          'latitude': null,
+                          'longitude': null,
+                        });
+
+                    _stopLocationTracking();
+
+                    await SessionDB.clearSession(); // ← हे add कर
+                    await FirebaseAuth.instance.signOut(); // ← हे add कर
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(
                         builder: (context) => const LoginScreen(),
@@ -754,11 +899,36 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
       child: Row(
         children: [
           CircleAvatar(
-            backgroundImage: NetworkImage(
-              _worker.profilePhotoUrl ??
-                  'https://ui-avatars.com/api/?name=W&background=1E90FF&color=fff&size=150',
-            ),
             radius: 32,
+            backgroundColor: const Color(0xFF1E90FF).withOpacity(0.2),
+            child: ClipOval(
+              child: Image.network(
+                _worker.profilePhotoUrl ??
+                    'https://ui-avatars.com/api/?name=${_worker.fullName}&background=1E90FF&color=fff',
+                width: 64,
+                height: 64,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    width: 64,
+                    height: 64,
+                    color: const Color(0xFF1E90FF).withOpacity(0.3),
+                    child: Center(
+                      child: Text(
+                        _worker.fullName.isNotEmpty
+                            ? _worker.fullName[0].toUpperCase()
+                            : 'W',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -783,6 +953,57 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
                 ),
               ],
             ),
+          ),
+          Column(
+            children: [
+              Transform.scale(
+                scale: 0.85,
+                child: Switch(
+                  value: _isOnline,
+                  onChanged: (val) async {
+                    setState(() => _isOnline = val);
+
+                    // Firestore update
+                    await FirebaseFirestore.instance
+                        .collection('workers')
+                        .doc(_worker.email)
+                        .update({'isAvailable': val});
+
+                    if (val) {
+                      // ✅ Location tracking सुरू करा
+                      _startLocationTracking();
+
+                      // ✅ Location update होऊ द्या — 3 seconds wait
+                      await Future.delayed(const Duration(seconds: 3));
+
+                      // ✅ Pending complaints assign करा
+                      if (mounted) {
+                        final autoService = AutoAssignmentService();
+                        await autoService.assignPendingComplaints(
+                          _worker.email,
+                        );
+                        log('✅ Checked pending complaints after going online');
+                      }
+                    } else {
+                      _stopLocationTracking();
+                    }
+                  },
+                  activeColor: Colors.white,
+                  activeTrackColor: const Color(0xFF4CAF50),
+                  inactiveThumbColor: Colors.white,
+                  inactiveTrackColor: Colors.red.shade400,
+                ),
+              ),
+              Text(
+                _isOnline ? '🟢 Online' : '🔴 Offline',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color:
+                      _isOnline ? const Color(0xFF4CAF50) : Colors.red.shade400,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -912,46 +1133,26 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen>
   }
 
   Widget _buildSummaryCards() {
-    return StreamBuilder<QuerySnapshot>(
+    return StreamBuilder<DocumentSnapshot>(
       stream:
           FirebaseFirestore.instance
               .collection('workers')
-              .where('loginEmail', isEqualTo: _worker.email)
-              .limit(1)
+              .doc(_worker.email) // ✅ Direct doc reference
               .snapshots(),
       builder: (context, snapshot) {
-        // Default values
         int firestoreTotal = 0;
         int firestoreSolved = 0;
         int firestorePending = 0;
 
-        if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
-          final workerData =
-              snapshot.data!.docs.first.data() as Map<String, dynamic>;
+        if (snapshot.hasData && snapshot.data!.exists) {
+          final workerData = snapshot.data!.data() as Map<String, dynamic>;
 
           // Parse total
-          if (workerData['total'] is int) {
-            firestoreTotal = workerData['total'];
-          } else if (workerData['total'] is String) {
-            firestoreTotal = int.tryParse(workerData['total']) ?? 0;
-          }
+          firestoreTotal = workerData['total'] ?? 0;
 
           // Parse solved
-          if (workerData['solve'] is int) {
-            firestoreSolved = workerData['solve'];
-          } else if (workerData['solve'] is String) {
-            firestoreSolved = int.tryParse(workerData['solve']) ?? 0;
-          }
-
-          // Parse pending
-          if (workerData.containsKey('pending') &&
-              workerData['pending'] != null) {
-            if (workerData['pending'] is int) {
-              firestorePending = workerData['pending'];
-            } else if (workerData['pending'] is String) {
-              firestorePending = int.tryParse(workerData['pending']) ?? 0;
-            }
-          }
+          firestoreSolved = workerData['solve'] ?? 0;
+          firestorePending = workerData['pending'] ?? 0;
 
           log(
             '📊 Firestore Stats: Total=$firestoreTotal, Solved=$firestoreSolved, Pending=$firestorePending',

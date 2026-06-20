@@ -1,7 +1,7 @@
 import 'package:ecotrack/model/usernamemodel.dart';
 import 'package:flutter/material.dart';
 import 'dart:ui';
-import 'dart:math';
+import 'dart:math' hide log;
 import 'dart:io';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,7 +9,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:ecotrack/services/cloudinary_service.dart';
+import 'dart:developer';
 
 import '../model/forum_post_points_model.dart';
 
@@ -387,7 +388,6 @@ class _ForumScreenState extends State<ForumScreen>
 
   // 🌟 NEW: Delete Post Function (Unchanged)
   void _deletePost(ForumPost post) async {
-    // Basic check for UID match (should be backed up by Firestore Security Rules)
     if (post.authorUID != _getCurrentUserUID()) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('You can only delete your own posts.')),
@@ -396,27 +396,25 @@ class _ForumScreenState extends State<ForumScreen>
     }
 
     try {
-      // 1. Delete associated image from Storage (optional but good practice)
-      if (post.imageUrl != null &&
-          post.imageUrl!.contains('firebasestorage.googleapis.com')) {
-        final ref = FirebaseStorage.instance.refFromURL(post.imageUrl!);
-        await ref.delete();
-      }
-
-      // 2. Delete Firestore document
+      // ✅ Cloudinary madhye Flutter ne directly delete karta yet nahi
+      // Fakt Firestore document delete karo
       await FirebaseFirestore.instance
           .collection('ecoforem')
           .doc(post.id)
           .delete();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Post deleted successfully.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Post deleted successfully.')),
+        );
+      }
     } catch (e) {
       debugPrint('Error deleting post: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to delete post: ${e.toString()}')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to delete post: ${e.toString()}')),
+        );
+      }
     }
   }
 
@@ -568,21 +566,25 @@ class _ForumScreenState extends State<ForumScreen>
       // Upload image if present
       if (imageFile != null) {
         try {
-          final fileName =
-              '${DateTime.now().millisecondsSinceEpoch}_${initialPost.userName}.jpg';
-          final storageRef = FirebaseStorage.instance
-              .ref()
-              .child('ecoforem_storage')
-              .child(fileName);
+          final result = await CloudinaryService.uploadImage(imageFile);
 
-          await storageRef.putFile(imageFile);
-          imageUrl = await storageRef.getDownloadURL();
-        } on FirebaseException catch (e) {
-          debugPrint('Error uploading image to storage: $e');
-          if (mounted) Navigator.pop(context); // Close loading dialog
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to upload image: ${e.message}')),
-          );
+          if (result == null) {
+            if (mounted) Navigator.pop(context);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Failed to upload image. Try again.'),
+              ),
+            );
+            return;
+          }
+
+          imageUrl = result['url']; // ✅ Cloudinary URL milali
+        } catch (e) {
+          debugPrint('Error uploading image to Cloudinary: $e');
+          if (mounted) Navigator.pop(context);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Failed to upload image: $e')));
           return;
         }
       }
@@ -594,12 +596,12 @@ class _ForumScreenState extends State<ForumScreen>
               .toNewPostMap();
 
       await FirebaseFirestore.instance.collection('ecoforem').add(finalPostMap);
-      print('✅ Post created successfully');
+      log('✅ Post created successfully');
 
       // 🎯 AWARD POINTS TO USER
       final userEmail = FirebaseAuth.instance.currentUser?.email;
       if (userEmail != null && userEmail.isNotEmpty) {
-        print('🎯 Awarding points for forum post...');
+        log('🎯 Awarding points for forum post...');
         bool pointsAwarded = await _pointsModel.addForumPostPoints(
           citizenEmail: userEmail,
         );
@@ -851,9 +853,34 @@ class _ForumScreenState extends State<ForumScreen>
                         final comment = post.comments[index];
                         return ListTile(
                           leading: CircleAvatar(
-                            // 🔑 FIX: Correctly displays the userAvatarUrl stored in the comment object
-                            backgroundImage: NetworkImage(
-                              comment.userAvatarUrl,
+                            radius: 20,
+                            backgroundColor: Colors.green.shade200,
+                            child: ClipOval(
+                              child: Image.network(
+                                comment.userAvatarUrl,
+                                width: 40,
+                                height: 40,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    width: 40,
+                                    height: 40,
+                                    color: Colors.green.shade300,
+                                    child: Center(
+                                      child: Text(
+                                        comment.userName.isNotEmpty
+                                            ? comment.userName[0].toUpperCase()
+                                            : '?',
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
                           ),
                           title: Text(
@@ -1624,9 +1651,35 @@ class PostCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CircleAvatar(
-          // 🔑 FIX: Use the userAvatarUrl from the post data for the author's image
-          backgroundImage: NetworkImage(post.userAvatarUrl),
           radius: 22,
+          backgroundColor: Colors.green.shade200,
+          child: ClipOval(
+            child: Image.network(
+              post.userAvatarUrl,
+              width: 44,
+              height: 44,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  width: 44,
+                  height: 44,
+                  color: Colors.green.shade300,
+                  child: Center(
+                    child: Text(
+                      post.userName.isNotEmpty
+                          ? post.userName[0].toUpperCase()
+                          : '?',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
